@@ -1,5 +1,5 @@
 /** The listing fields a card reads, named as in luxoticars-vi's search feed. */
-export interface ListingCardFields {
+export interface CardFields {
   id: string;
   title: string;
   make?: string | null;
@@ -14,14 +14,14 @@ export interface ListingCardFields {
 }
 
 /** "2021 · Land Rover": the line above the title. Empty when neither is known. */
-export declare function cardKicker(listing: ListingCardFields): string;
+export declare function cardKicker(listing: CardFields): string;
 /** The title without its leading year and make. Never empty: a blank title reads "Untitled listing". */
-export declare function cardTitle(listing: ListingCardFields): string;
+export declare function cardTitle(listing: CardFields): string;
 /** As luxoticars-vi shows it: "5000-10000" → "5,001 – 10,000 km", "200000+" → "200,000+ km"; anything else is `null`. */
 export declare function mileageLabel(band: string | null | undefined): string | null;
 /** "Recon · SUV · 5,001 – 10,000 km". Empty when none is known. */
-export declare function cardMeta(listing: ListingCardFields): string;
+export declare function cardMeta(listing: CardFields): string;
 /** "MYR 450,000", or "Price on request". */
-export declare function cardPrice(listing: ListingCardFields): string;
+export declare function cardPrice(listing: CardFields): string;
 /** "Bangsar, W.P. Kuala Lumpur", or "Location not provided". */
-export declare function cardLocation(listing: ListingCardFields): string;
+export declare function cardLocation(listing: CardFields): string;

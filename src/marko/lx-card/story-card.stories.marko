@@ -8,6 +8,7 @@ import Card from "./index.marko"
 
 export interface Input {
   href: string
+  variant?: "default" | "background"
   headingLevel?: 2 | 3
   headingId?: string
   linkLabel?: string
@@ -21,7 +22,7 @@ export interface Input {
   actionHtml?: string
 }
 
-Card href=input.href headingLevel=input.headingLevel headingId=input.headingId linkLabel=input.linkLabel class=input.class
+Card href=input.href variant=input.variant headingLevel=input.headingLevel headingId=input.headingId linkLabel=input.linkLabel class=input.class
   if=input.mediaHtml
     @media
       -- $!{input.mediaHtml}

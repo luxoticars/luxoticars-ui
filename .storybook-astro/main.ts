@@ -13,6 +13,7 @@ import { ASTRO_STORY_GLOBS } from "../.storybook/story-globs.ts";
 */
 const config: StorybookConfig = {
   stories: ASTRO_STORY_GLOBS,
+  staticDirs: [{ from: "../stories/assets", to: "/story-assets" }],
   addons: ["@storybook/addon-docs", "@storybook/addon-a11y", "@storybook/addon-vitest"],
   framework: {
     name: "@storybook-astro/framework",
@@ -21,7 +22,7 @@ const config: StorybookConfig = {
       renderMode: "static",
       /*
         Slot strings are sanitized before Astro renders them. The default
-        allowlist drops `<button>` and `img[fetchpriority]`, which ListingCard
+        allowlist drops `<button>` and `img[fetchpriority]`, which Card
         stories put in the `action` and `media` slots. Extend those two; leave
         the rest of the allowlist in place.
       */

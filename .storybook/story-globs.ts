@@ -6,7 +6,7 @@
   Paths are relative to a config directory, so "../stories" works from both.
 */
 export const HOST_STORY_GLOBS = [
-  "../stories/create*.stories.ts", // HTML/createDialog, createFooter, createListingCard, createLogo
+  "../stories/create*.stories.ts", // HTML/createDialog, createFooter, createCard, createLogo
   "../stories/Button.stories.ts", // HTML/createButton
   "../stories/skin/**/*.stories.ts", // Skin/*
 ];

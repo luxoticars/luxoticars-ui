@@ -2,7 +2,7 @@ import ScrollingItemCardsDemo from "./ScrollingItemCardsDemo.astro";
 import { initScrollingItemCards } from "../../src/scripts/scrolling-item-cards.js";
 import { scrollerSource } from "../scrolling-item-cards-cases";
 import "../../src/styles/scrolling-item-cards.css";
-import "../../src/styles/listing-card.css";
+import "../../src/styles/card.css";
 import "../../src/styles/section-head.css";
 
 function rootOf(canvasElement: HTMLElement) {
@@ -70,13 +70,13 @@ export const SimilarCars = {
     if (root.getAttribute("aria-labelledby") !== "similar-cars") {
       throw new Error("Similar cars must name the section via headingId");
     }
-    const imgs = [...root.querySelectorAll("img.listing-card__image")];
+    const imgs = [...root.querySelectorAll("img.lx-card__image")];
     if (imgs.length < 4) throw new Error("Similar cars needs at least four cards");
     if (imgs[0].getAttribute("fetchpriority") !== "high") throw new Error("first image fetchpriority");
     if (imgs.slice(1).some((img) => img.getAttribute("loading") !== "lazy")) {
       throw new Error("remaining images must be loading=lazy");
     }
-    const links = root.querySelectorAll("a.listing-card__link");
+    const links = root.querySelectorAll("a.lx-card__link");
     if (links.length !== imgs.length) throw new Error("one stretched link per card");
     // The Astro Storybook dev renderer does not execute component scripts.
     // The static-build test covers the component's automatic install path.

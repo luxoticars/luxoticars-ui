@@ -1,6 +1,6 @@
 ---
 import ScrollingItemCards, { type Props as ScrollingItemCardsProps } from "../../src/astro/ui/ScrollingItemCards.astro";
-import ListingCard from "../../src/astro/ui/ListingCard.astro";
+import Card from "../../src/astro/ui/Card.astro";
 import SectionHead from "../../src/astro/SectionHead.astro";
 
 export interface Props {
@@ -27,10 +27,10 @@ const list = scenario === "no-overflow" ? cars.slice(0, 1) : cars;
           <SectionHead slot="title" title="Similar cars" headingId="similar-cars" linkHref="/search" linkLabel="View all" />
           {list.map((car, i) => (
             <div class="scrolling-item-cards__item">
-              <ListingCard href={`/m/${car.id}/`} headingId={`similar-${car.id}`} headingLevel={3}>
+              <Card href={`/m/${car.id}/`} headingId={`similar-${car.id}`} headingLevel={3}>
                 <img
                   slot="media"
-                  class="listing-card__image"
+                  class="lx-card__image"
                   src={`/m/${car.id}/cover/`}
                   alt=""
                   width="640"
@@ -41,7 +41,7 @@ const list = scenario === "no-overflow" ? cars.slice(0, 1) : cars;
                 />
                 <Fragment slot="title">{car.title}</Fragment>
                 <Fragment slot="price">{car.price}</Fragment>
-              </ListingCard>
+              </Card>
             </div>
           ))}
         </ScrollingItemCards>
@@ -53,10 +53,10 @@ const list = scenario === "no-overflow" ? cars.slice(0, 1) : cars;
           </div>
           {list.map((car, i) => (
             <div class="scrolling-item-cards__item">
-              <ListingCard href={`/m/${car.id}/`} headingId={`featured-${car.id}`} headingLevel={3}>
+              <Card href={`/m/${car.id}/`} headingId={`featured-${car.id}`} headingLevel={3}>
                 <img
                   slot="media"
-                  class="listing-card__image"
+                  class="lx-card__image"
                   src={`/m/${car.id}/cover/`}
                   alt=""
                   width="640"
@@ -67,7 +67,7 @@ const list = scenario === "no-overflow" ? cars.slice(0, 1) : cars;
                 />
                 <Fragment slot="title">{car.title}</Fragment>
                 <Fragment slot="price">{car.price}</Fragment>
-              </ListingCard>
+              </Card>
             </div>
           ))}
         </ScrollingItemCards>
@@ -76,10 +76,10 @@ const list = scenario === "no-overflow" ? cars.slice(0, 1) : cars;
         <ScrollingItemCards controlsPlacement={controlsPlacement} label="One car">
           {list.map((car) => (
             <div class="scrolling-item-cards__item">
-              <ListingCard href={`/m/${car.id}/`} headingId={`one-${car.id}`} headingLevel={3}>
+              <Card href={`/m/${car.id}/`} headingId={`one-${car.id}`} headingLevel={3}>
                 <img
                   slot="media"
-                  class="listing-card__image"
+                  class="lx-card__image"
                   src={`/m/${car.id}/cover/`}
                   alt=""
                   width="640"
@@ -90,7 +90,7 @@ const list = scenario === "no-overflow" ? cars.slice(0, 1) : cars;
                 />
                 <Fragment slot="title">{car.title}</Fragment>
                 <Fragment slot="price">{car.price}</Fragment>
-              </ListingCard>
+              </Card>
             </div>
           ))}
         </ScrollingItemCards>
@@ -100,10 +100,10 @@ const list = scenario === "no-overflow" ? cars.slice(0, 1) : cars;
           <h2 id="with-footer" slot="title">Just listed</h2>
           {list.map((car, i) => (
             <div class="scrolling-item-cards__item">
-              <ListingCard href={`/m/${car.id}/`} headingId={`listed-${car.id}`} headingLevel={3}>
+              <Card href={`/m/${car.id}/`} headingId={`listed-${car.id}`} headingLevel={3}>
                 <img
                   slot="media"
-                  class="listing-card__image"
+                  class="lx-card__image"
                   src={`/m/${car.id}/cover/`}
                   alt=""
                   width="640"
@@ -114,7 +114,7 @@ const list = scenario === "no-overflow" ? cars.slice(0, 1) : cars;
                 />
                 <Fragment slot="title">{car.title}</Fragment>
                 <Fragment slot="price">{car.price}</Fragment>
-              </ListingCard>
+              </Card>
             </div>
           ))}
           <p slot="footer">Prices include taxes.</p>

@@ -7,7 +7,7 @@ import "../../src/styles/seller-summary.css";
 import "../../src/styles/program-badge.css";
 
 /*
-  This Storybook serves no images (as with the ListingCard covers), so the
+  This Storybook serves no images (as with the Card covers), so the
   photo below never loads. That is the case these stories show: the initials
   stay in place behind a photo that is slow or missing.
 */

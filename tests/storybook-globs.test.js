@@ -99,9 +99,9 @@ test("the sidebar titles are the spec's", () => {
   const titles = (globs) => storyFiles.filter((f) => matchesAny(globs, f)).map(metaTitle).sort();
   assert.deepEqual(titles(HOST_STORY_GLOBS), [
     "HTML/createButton",
+    "HTML/createCard",
     "HTML/createDialog",
     "HTML/createFooter",
-    "HTML/createListingCard",
     "HTML/createLogo",
     "Skin/glass",
     "Skin/menu-button",
@@ -111,9 +111,9 @@ test("the sidebar titles are the spec's", () => {
   assert.deepEqual(titles(ASTRO_STORY_GLOBS), [
     "Components/Button",
     "Components/ButtonGallery",
+    "Components/Card",
     "Components/Dialog",
     "Components/Footer",
-    "Components/ListingCard",
     "Components/Logo",
     "Components/MenuButton",
     "Components/ProgramBadge",

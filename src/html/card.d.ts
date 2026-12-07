@@ -1,9 +1,11 @@
-import type { ListingCardFields } from "../utils/listing-card";
+import type { CardFields } from "../utils/card";
 
-export type { ListingCardFields };
+export type { CardFields };
 
-export interface ListingCardOptions {
-  listing: ListingCardFields;
+export interface CardOptions {
+  listing: CardFields;
+  /** Place the cover behind the content instead of above it. */
+  variant?: "default" | "background";
   /** Where the card links. @default `/m/{id}/` */
   href?: string;
   /** The cover photo. Without one the card shows "Photo unavailable". */
@@ -15,7 +17,7 @@ export interface ListingCardOptions {
   /**
    * Starts the title's element id (`{idPrefix}-{listing id}`), which names the
    * card. Give each row its own when one listing can show twice on a page.
-   * @default "listing-card"
+   * @default "card"
    */
   idPrefix?: string;
 }
@@ -23,7 +25,7 @@ export interface ListingCardOptions {
 /**
  * Returns one listing card as an HTML string: photo, year and make, short
  * title, price, condition/body/mileage and location. The whole card is one
- * link. Styled by `@luxoticars/ui/styles/listing-card.css`, which the caller
+ * link. Styled by `@luxoticars/ui/styles/card.css`, which the caller
  * loads. Every value is HTML-escaped on the way into the markup.
  */
-export declare function createListingCard(options: ListingCardOptions): string;
+export declare function createCard(options: CardOptions): string;

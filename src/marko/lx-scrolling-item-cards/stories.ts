@@ -60,7 +60,7 @@ export const SimilarCars: Story = {
     if (root.getAttribute("aria-labelledby") !== "similar-cars") {
       throw new Error("Similar cars must name the section via headingId");
     }
-    const imgs = [...root.querySelectorAll("img.listing-card__image")];
+    const imgs = [...root.querySelectorAll("img.lx-card__image")];
     if (imgs.length < 4) throw new Error("Similar cars needs at least four cards");
     if (imgs[0].getAttribute("fetchpriority") !== "high") throw new Error("first image fetchpriority");
     if (imgs.slice(1).some((img) => img.getAttribute("loading") !== "lazy")) {
