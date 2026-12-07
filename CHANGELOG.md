@@ -1,5 +1,11 @@
 # @luxoticars/ui
 
+## 1.1.0
+
+### Minor Changes
+
+- c501da8: Make `href` optional on `Card`, `<lx-card>` and `createCard`. Without it the title is plain text and the card has no link. `createCard` no longer defaults `href` to `/m/{id}/`. An empty `href` still throws.
+
 ## 1.0.0
 
 ### Major Changes
