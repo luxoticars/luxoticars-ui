@@ -25,7 +25,7 @@ export default {
   component: Card,
   tags: ["autodocs"],
   argTypes: {
-    href: { control: "text", description: "Required. Target of the stretched title link." },
+    href: { control: "text", description: "Target of the stretched title link. Omit for a plain-text title." },
     variant: { control: "inline-radio", options: ["default", "background"] },
     headingLevel: {
       control: "inline-radio",

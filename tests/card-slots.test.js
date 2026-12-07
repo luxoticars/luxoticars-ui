@@ -8,19 +8,16 @@ test("accepts a complete card", () => {
   );
 });
 
-test("throws without href", () => {
+test("throws on empty href, allows omitted", () => {
   assert.throws(
     () => assertCardSlots({ href: "", titleText: "x", priceText: "y" }),
-    { message: "Card: `href` is required." },
+    { message: "Card: `href` must not be empty when set." },
   );
   assert.throws(
     () => assertCardSlots({ href: "   ", titleText: "x", priceText: "y" }),
-    { message: "Card: `href` is required." },
+    { message: "Card: `href` must not be empty when set." },
   );
-  assert.throws(
-    () => assertCardSlots({ href: undefined, titleText: "x", priceText: "y" }),
-    { message: "Card: `href` is required." },
-  );
+  assert.doesNotThrow(() => assertCardSlots({ href: undefined, titleText: "x", priceText: "y" }));
 });
 
 test("throws without title text", () => {

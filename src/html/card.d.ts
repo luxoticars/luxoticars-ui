@@ -6,7 +6,7 @@ export interface CardOptions {
   listing: CardFields;
   /** Place the cover behind the content instead of above it. */
   variant?: "default" | "background";
-  /** Where the card links. @default `/m/{id}/` */
+  /** Where the card links. Omit for a plain-text title. */
   href?: string;
   /** The cover photo. Without one the card shows "Photo unavailable". */
   imageSrc?: string | null;
