@@ -11,7 +11,7 @@ import { cardKicker, cardLocation, cardMeta, cardPrice, cardTitle } from "../uti
 */
 export const createCard = ({
   listing,
-  href = `/m/${listing.id}/`,
+  href,
   imageSrc,
   variant,
   flagSrc,
@@ -33,7 +33,7 @@ export const createCard = ({
   <div class="lx-card__media" aria-hidden="true">${media}</div>
   <div class="lx-card__body">${kicker ? `
     <p class="lx-card__kicker">${escapeHtml(kicker)}</p>` : ""}
-    <${h} class="lx-card__title" id="${escapeHtml(id)}"><a class="lx-card__link" href="${escapeHtml(href)}" aria-label="${escapeHtml(listing.title.trim() || cardTitle(listing))}">${escapeHtml(cardTitle(listing))}</a></${h}>
+    <${h} class="lx-card__title" id="${escapeHtml(id)}">${href ? `<a class="lx-card__link" href="${escapeHtml(href)}" aria-label="${escapeHtml(listing.title.trim() || cardTitle(listing))}">${escapeHtml(cardTitle(listing))}</a>` : escapeHtml(cardTitle(listing))}</${h}>
     <p class="lx-card__price">${escapeHtml(cardPrice(listing))}</p>${meta ? `
     <p class="lx-card__meta">${escapeHtml(meta)}</p>` : ""}
     <p class="lx-card__location">${flag}<span>${escapeHtml(cardLocation(listing))}</span></p>

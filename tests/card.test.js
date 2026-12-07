@@ -71,7 +71,7 @@ test("price and location have readable fallbacks", () => {
 });
 
 test("the card is one link named by the full title, under the heading level asked for", () => {
-  const html = createCard({ listing: listing(), imageSrc: "/m/abc123/cover/", headingLevel: 3 });
+  const html = createCard({ listing: listing(), imageSrc: "/m/abc123/cover/", headingLevel: 3, href: "/m/abc123/" });
   assert.match(html, /<h3 class="lx-card__title" id="card-abc123"><a class="lx-card__link" href="\/m\/abc123\/" aria-label="2021 Land Rover Range Rover Vogue P400 SE">Range Rover Vogue P400 SE<\/a><\/h3>/);
   assert.match(html, /aria-labelledby="card-abc123"/);
   assert.equal(html.match(/<a /g).length, 1);
@@ -92,7 +92,13 @@ test("a row can give its own id prefix, so a listing shown twice has no duplicat
 });
 
 test("a blank title still gives the link a name", () => {
-  assert.match(createCard({ listing: listing({ title: " " }) }), /aria-label="Untitled listing">Untitled listing</);
+  assert.match(createCard({ listing: listing({ title: " " }), href: "/m/abc123/" }), /aria-label="Untitled listing">Untitled listing</);
+});
+
+test("without href the title is plain text, no link", () => {
+  const html = createCard({ listing: listing() });
+  assert.doesNotMatch(html, /<a /);
+  assert.match(html, /<h2 class="lx-card__title" id="card-abc123">Range Rover Vogue P400 SE<\/h2>/);
 });
 
 test("the full-bleed image layout is opt-in", () => {

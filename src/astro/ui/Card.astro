@@ -12,8 +12,8 @@ import "../../styles/card.css";
 type Controlled = "aria-labelledby";
 
 export type Props = Omit<HTMLAttributes<"article">, Controlled> & {
-  /** Required. Target of the single stretched title link. */
-  href: string;
+  /** Target of the single stretched title link. When omitted, the title is plain text. */
+  href?: string;
   /** Place the media behind the content instead of above it. */
   variant?: "default" | "background";
   /** `2` or `3`. @default 2 */
@@ -82,7 +82,13 @@ const hasAction = actionHtml.trim() !== "";
   <div class="lx-card__body">
     {hasKicker && <p class="lx-card__kicker" set:html={kickerHtml} />}
     <Heading class="lx-card__title" id={headingId}>
-      <a class="lx-card__link" href={href} aria-label={linkLabel} set:html={titleHtml} />
+      {
+        href ? (
+          <a class="lx-card__link" href={href} aria-label={linkLabel} set:html={titleHtml} />
+        ) : (
+          <Fragment set:html={titleHtml} />
+        )
+      }
     </Heading>
     <p class="lx-card__price" set:html={priceHtml} />
     {hasMeta && <p class="lx-card__meta" set:html={metaHtml} />}

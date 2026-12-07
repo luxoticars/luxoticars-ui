@@ -8,8 +8,8 @@ import { assertCardSlots } from "../../utils/card-slots.js"
 import "../../styles/card.css"
 
 export interface Input extends Omit<Marko.HTML.Article, "content" | "title" | "aria-labelledby"> {
-  /** Required. Target of the single stretched title link. */
-  href: string
+  /** Target of the single stretched title link. When omitted, the title is plain text. */
+  href?: string
   /** Place the media behind the content instead of above it. */
   variant?: "default" | "background"
   /** `2` or `3`. @default 2 */
@@ -67,7 +67,10 @@ article ...attrs class=cn("lx-card", variant === "background" && "lx-card--backg
       p.lx-card__kicker
         ${kicker.content}
     ${Heading} class="lx-card__title" id=headingId
-      a.lx-card__link href=href aria-label=linkLabel
+      if=href
+        a.lx-card__link href=href aria-label=linkLabel
+          ${title.content}
+      else
         ${title.content}
     p.lx-card__price
       ${price.content}
