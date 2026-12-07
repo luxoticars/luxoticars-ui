@@ -1,6 +1,6 @@
 {
   "name": "@luxoticars/ui",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Accessible components for HTML, Astro, Marko and Tailwind CSS.",
   "private": true,
   "repository": {
