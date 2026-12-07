@@ -18,6 +18,7 @@ import { HOST_STORY_GLOBS } from "./story-globs.ts";
 */
 const config: StorybookConfig = {
   stories: HOST_STORY_GLOBS,
+  staticDirs: [{ from: "../stories/assets", to: "/story-assets" }],
   addons: ["@storybook/addon-docs", "@storybook/addon-a11y", "@storybook/addon-vitest"],
   /*
     The Astro Storybook (.storybook-astro/) and the Marko Storybook

@@ -102,11 +102,12 @@ Storybook, generated from each component's own types and JSDoc, so they cannot
 drift from the code the way a hand-written table in this file does. Run
 `npm run storybook`, or read the published build.
 
-### Listing cards
+### Cards
 
-`ListingCard` (`@luxoticars/ui/astro/ui/ListingCard`) is a slotted card. The
-component imports the shared listing-card stylesheet. Callers still format text
-with `@luxoticars/ui/utils/listing-card` and put it in the slots.
+`Card` (`@luxoticars/ui/astro/ui/Card`) is a slotted card. The
+component imports the shared card stylesheet. Set `variant="background"` to place
+its media behind the content with a fade, rather than above it. Callers still format text
+with `@luxoticars/ui/utils/card` and put it in the slots.
 
 `ScrollingItemCards` (`@luxoticars/ui/astro/ui/ScrollingItemCards`) is a
 horizontal scroller. Its stylesheet is
@@ -146,11 +147,11 @@ Marko tags the controls and their descriptions are written out beside the
 stories, because `@storybook/marko` has no docgen; they mirror the JSDoc on each
 tag's `Input`.
 
-### Listing cards
+### Cards
 
-`<lx-listing-card>` is the Marko twin of `ListingCard`. It imports the same
+`<lx-card>` is the Marko twin of `Card`. It imports the same
 shared stylesheet. Callers still format text with
-`@luxoticars/ui/utils/listing-card` and put it in the slots.
+`@luxoticars/ui/utils/card` and put it in the slots.
 
 `<lx-scrolling-item-cards>` is the horizontal scroller. It uses
 `@luxoticars/ui/styles/scrolling-item-cards.css` and installs

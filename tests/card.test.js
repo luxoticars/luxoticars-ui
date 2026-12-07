@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cardKicker, cardLocation, cardMeta, cardPrice, cardTitle, mileageLabel } from "../src/utils/listing-card.js";
-import { createListingCard } from "../src/html/listing-card.js";
+import { cardKicker, cardLocation, cardMeta, cardPrice, cardTitle, mileageLabel } from "../src/utils/card.js";
+import { createCard } from "../src/html/card.js";
 
 /* One set of rules for every listing card, so a car reads the same on the
    home page and in the search results. */
@@ -71,31 +71,36 @@ test("price and location have readable fallbacks", () => {
 });
 
 test("the card is one link named by the full title, under the heading level asked for", () => {
-  const html = createListingCard({ listing: listing(), imageSrc: "/m/abc123/cover/", headingLevel: 3 });
-  assert.match(html, /<h3 class="listing-card__title" id="listing-card-abc123"><a class="listing-card__link" href="\/m\/abc123\/" aria-label="2021 Land Rover Range Rover Vogue P400 SE">Range Rover Vogue P400 SE<\/a><\/h3>/);
-  assert.match(html, /aria-labelledby="listing-card-abc123"/);
+  const html = createCard({ listing: listing(), imageSrc: "/m/abc123/cover/", headingLevel: 3 });
+  assert.match(html, /<h3 class="lx-card__title" id="card-abc123"><a class="lx-card__link" href="\/m\/abc123\/" aria-label="2021 Land Rover Range Rover Vogue P400 SE">Range Rover Vogue P400 SE<\/a><\/h3>/);
+  assert.match(html, /aria-labelledby="card-abc123"/);
   assert.equal(html.match(/<a /g).length, 1);
-  assert.match(html, /<img class="listing-card__image" src="\/m\/abc123\/cover\/"/);
+  assert.match(html, /<img class="lx-card__image" src="\/m\/abc123\/cover\/"/);
 });
 
 test("no photo, no kicker, no meta: placeholders and no empty lines", () => {
-  const html = createListingCard({ listing: listing({ year: null, make: null, condition: null, car_type: null, mileage_band: null }) });
+  const html = createCard({ listing: listing({ year: null, make: null, condition: null, car_type: null, mileage_band: null }) });
   assert.match(html, /Photo unavailable/);
-  assert.doesNotMatch(html, /listing-card__kicker|listing-card__meta/);
+  assert.doesNotMatch(html, /lx-card__kicker|lx-card__meta/);
   assert.match(html, /<h2 /);
 });
 
 test("a row can give its own id prefix, so a listing shown twice has no duplicate ids", () => {
-  const html = createListingCard({ listing: listing(), idPrefix: "just-listed" });
+  const html = createCard({ listing: listing(), idPrefix: "just-listed" });
   assert.match(html, /aria-labelledby="just-listed-abc123"/);
   assert.match(html, /id="just-listed-abc123"/);
 });
 
 test("a blank title still gives the link a name", () => {
-  assert.match(createListingCard({ listing: listing({ title: " " }) }), /aria-label="Untitled listing">Untitled listing</);
+  assert.match(createCard({ listing: listing({ title: " " }) }), /aria-label="Untitled listing">Untitled listing</);
+});
+
+test("the full-bleed image layout is opt-in", () => {
+  assert.doesNotMatch(createCard({ listing: listing() }), /lx-card--background/);
+  assert.match(createCard({ listing: listing(), variant: "background" }), /class="lx-card lx-card--background"/);
 });
 
 test("every value is escaped", () => {
-  const html = createListingCard({ listing: listing({ id: 'x"><b>', title: "<script>alert(1)</script>" }), href: '/m/"x' });
+  const html = createCard({ listing: listing({ id: 'x"><b>', title: "<script>alert(1)</script>" }), href: '/m/"x' });
   assert.doesNotMatch(html, /<script>|<b>|href="\/m\/"x"/);
 });

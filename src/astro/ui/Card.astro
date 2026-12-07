@@ -1,19 +1,21 @@
 ---
 /*
-  Slotted listing card. Markup matches `createListingCard` (same BEM block).
-  Callers format text with `@luxoticars/ui/utils/listing-card` and put it in
+  Slotted listing card. Markup matches `createCard` (same BEM block).
+  Callers format text with `@luxoticars/ui/utils/card` and put it in
   slots; this component does not accept a `listing` object.
 */
 import type { HTMLAttributes } from "astro/types";
 import { cn } from "../../utils/cn.js";
-import { assertListingCardSlots } from "../../utils/listing-card-slots.js";
-import "../../styles/listing-card.css";
+import { assertCardSlots } from "../../utils/card-slots.js";
+import "../../styles/card.css";
 
 type Controlled = "aria-labelledby";
 
 export type Props = Omit<HTMLAttributes<"article">, Controlled> & {
   /** Required. Target of the single stretched title link. */
   href: string;
+  /** Place the media behind the content instead of above it. */
+  variant?: "default" | "background";
   /** `2` or `3`. @default 2 */
   headingLevel?: 2 | 3;
   /** Optional id on the heading; when set, the article gets `aria-labelledby`. */
@@ -27,6 +29,7 @@ export type Props = Omit<HTMLAttributes<"article">, Controlled> & {
 
 const {
   href,
+  variant,
   headingLevel = 2,
   headingId,
   linkLabel,
@@ -41,14 +44,14 @@ const textOf = (html: string) => html.replace(/<[^>]*>/g, "").trim();
 
 const titleHtml = Astro.slots.has("title") ? await Astro.slots.render("title") : "";
 const priceHtml = Astro.slots.has("price") ? await Astro.slots.render("price") : "";
-assertListingCardSlots({
+assertCardSlots({
   href,
   titleText: textOf(titleHtml),
   priceText: textOf(priceHtml),
 });
 
 if (headingLevel !== 2 && headingLevel !== 3) {
-  throw new Error("ListingCard: `headingLevel` must be 2 or 3.");
+  throw new Error("Card: `headingLevel` must be 2 or 3.");
 }
 
 const Heading = headingLevel === 3 ? "h3" : "h2";
@@ -68,22 +71,22 @@ const hasAction = actionHtml.trim() !== "";
 
 <article
   {...rest}
-  class={cn("listing-card", className, classList)}
+  class={cn("lx-card", variant === "background" && "lx-card--background", className, classList)}
   aria-labelledby={headingId}
 >
   {
     hasMedia && (
-      <div class="listing-card__media" aria-hidden="true" set:html={mediaHtml} />
+      <div class="lx-card__media" aria-hidden="true" set:html={mediaHtml} />
     )
   }
-  <div class="listing-card__body">
-    {hasKicker && <p class="listing-card__kicker" set:html={kickerHtml} />}
-    <Heading class="listing-card__title" id={headingId}>
-      <a class="listing-card__link" href={href} aria-label={linkLabel} set:html={titleHtml} />
+  <div class="lx-card__body">
+    {hasKicker && <p class="lx-card__kicker" set:html={kickerHtml} />}
+    <Heading class="lx-card__title" id={headingId}>
+      <a class="lx-card__link" href={href} aria-label={linkLabel} set:html={titleHtml} />
     </Heading>
-    <p class="listing-card__price" set:html={priceHtml} />
-    {hasMeta && <p class="listing-card__meta" set:html={metaHtml} />}
-    {hasLocation && <p class="listing-card__location" set:html={locationHtml} />}
+    <p class="lx-card__price" set:html={priceHtml} />
+    {hasMeta && <p class="lx-card__meta" set:html={metaHtml} />}
+    {hasLocation && <p class="lx-card__location" set:html={locationHtml} />}
   </div>
-  {hasAction && <div class="listing-card__action" set:html={actionHtml} />}
+  {hasAction && <div class="lx-card__action" set:html={actionHtml} />}
 </article>

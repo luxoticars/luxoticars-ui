@@ -1,14 +1,15 @@
-import ListingCard from "../../src/astro/ui/ListingCard.astro";
+import Card from "../../src/astro/ui/Card.astro";
 import {
-  assertListingCardTree,
+  assertCardTree,
   cases,
-  listingCardSource,
-  type ListingCardCase,
-} from "../listing-card-cases";
-import "../../src/styles/listing-card.css";
+  cardSource,
+  type CardCase,
+} from "../card-cases";
+import "../../src/styles/card.css";
 
-const toArgs = (c: ListingCardCase) => ({
+const toArgs = (c: CardCase) => ({
   href: c.href,
+  variant: c.variant,
   headingLevel: c.headingLevel,
   headingId: c.headingId,
   linkLabel: c.linkLabel,
@@ -27,7 +28,7 @@ const toArgs = (c: ListingCardCase) => ({
 const play =
   (name: keyof typeof cases) =>
   async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-    assertListingCardTree(canvasElement, name);
+    assertCardTree(canvasElement, name);
   };
 
 /**
@@ -36,8 +37,8 @@ const play =
  * `fetchpriority="high"` and eager loading).
  */
 export default {
-  title: "Components/ListingCard",
-  component: ListingCard,
+  title: "Components/Card",
+  component: Card,
   tags: ["autodocs"],
   argTypes: {
     slots: { table: { disable: true } },
@@ -47,32 +48,37 @@ export default {
 export const Default = {
   args: toArgs(cases.Default),
   play: play("Default"),
-  parameters: { docs: { source: { language: "astro", code: listingCardSource("Default") } } },
+  parameters: { docs: { source: { language: "astro", code: cardSource("Default") } } },
+};
+export const ImageBackground = {
+  args: toArgs(cases.ImageBackground),
+  play: play("ImageBackground"),
+  parameters: { docs: { source: { language: "astro", code: cardSource("ImageBackground") } } },
 };
 export const NoPhoto = {
   args: toArgs(cases.NoPhoto),
   play: play("NoPhoto"),
-  parameters: { docs: { source: { language: "astro", code: listingCardSource("NoPhoto") } } },
+  parameters: { docs: { source: { language: "astro", code: cardSource("NoPhoto") } } },
 };
 export const WithKickerMetaLocation = {
   args: toArgs(cases.WithKickerMetaLocation),
   play: play("WithKickerMetaLocation"),
   parameters: {
-    docs: { source: { language: "astro", code: listingCardSource("WithKickerMetaLocation") } },
+    docs: { source: { language: "astro", code: cardSource("WithKickerMetaLocation") } },
   },
 };
 export const WithAction = {
   args: toArgs(cases.WithAction),
   play: play("WithAction"),
-  parameters: { docs: { source: { language: "astro", code: listingCardSource("WithAction") } } },
+  parameters: { docs: { source: { language: "astro", code: cardSource("WithAction") } } },
 };
 export const HeadingLevel3 = {
   args: toArgs(cases.HeadingLevel3),
   play: play("HeadingLevel3"),
-  parameters: { docs: { source: { language: "astro", code: listingCardSource("HeadingLevel3") } } },
+  parameters: { docs: { source: { language: "astro", code: cardSource("HeadingLevel3") } } },
 };
 export const PriorityImage = {
   args: toArgs(cases.PriorityImage),
   play: play("PriorityImage"),
-  parameters: { docs: { source: { language: "astro", code: listingCardSource("PriorityImage") } } },
+  parameters: { docs: { source: { language: "astro", code: cardSource("PriorityImage") } } },
 };

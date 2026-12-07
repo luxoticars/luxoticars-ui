@@ -1,31 +1,32 @@
 import type { Meta, StoryObj } from "@storybook/marko";
-import ListingCard, { type Input } from "./index.marko";
+import Card, { type Input } from "./index.marko";
 import StoryCard, { type Input as StoryInput } from "./story-card.stories.marko";
-import { assertListingCardTree, cases, type ListingCardCase } from "../../../stories/listing-card-cases";
+import { assertCardTree, cases, type CardCase } from "../../../stories/card-cases";
 
 /**
- * `<lx-listing-card>` for Marko 6 apps. Discovered through marko.json:
+ * `<lx-card>` for Marko 6 apps. Discovered through marko.json:
  *
  * ```marko
- * lx-listing-card href="/m/abc/" headingId="listing-card-1"
+ * lx-card href="/m/abc/" headingId="card-1"
  *   @media
- *     img.listing-card__image src="/m/abc/cover/" alt="" width="640" height="480" loading="lazy" decoding="async"
+ *     img.lx-card__image src="/m/abc/cover/" alt="" width="640" height="480" loading="lazy" decoding="async"
  *   @kicker -- 2021 · Land Rover
  *   @title -- Range Rover Vogue
  *   @price -- MYR 450,000
  * ```
  *
- * Cases are shared with the Astro stories (`stories/listing-card-cases.ts`).
+ * Cases are shared with the Astro stories (`stories/card-cases.ts`).
  * Storybook args cannot pass an AttrTag body — a string `content` is read as a
  * tag name — so each story renders `story-card.stories.marko`, which turns the
  * case HTML into real `@title` / `@price` / … bodies.
  */
 export default {
-  title: "Components/listing-card",
-  component: ListingCard,
+  title: "Components/Card",
+  component: Card,
   tags: ["autodocs"],
   argTypes: {
     href: { control: "text", description: "Required. Target of the stretched title link." },
+    variant: { control: "inline-radio", options: ["default", "background"] },
     headingLevel: {
       control: "inline-radio",
       options: [2, 3],
@@ -42,13 +43,14 @@ type Story = StoryObj<StoryInput>;
 const play =
   (name: keyof typeof cases) =>
   async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-    assertListingCardTree(canvasElement, name);
+    assertCardTree(canvasElement, name);
   };
 
 function toArgs(name: keyof typeof cases): StoryInput {
-  const c = cases[name] as ListingCardCase;
+  const c = cases[name] as CardCase;
   return {
     href: c.href,
+    variant: c.variant,
     headingLevel: c.headingLevel,
     headingId: c.headingId,
     linkLabel: c.linkLabel,
@@ -66,6 +68,7 @@ function toArgs(name: keyof typeof cases): StoryInput {
 const render = (args: StoryInput) => ({ component: StoryCard, input: args });
 
 export const Default: Story = { args: toArgs("Default"), render, play: play("Default") };
+export const ImageBackground: Story = { args: toArgs("ImageBackground"), render, play: play("ImageBackground") };
 export const NoPhoto: Story = { args: toArgs("NoPhoto"), render, play: play("NoPhoto") };
 export const WithKickerMetaLocation: Story = {
   args: toArgs("WithKickerMetaLocation"),

@@ -1,10 +1,10 @@
 /*
   Storybook demo wrapper for <lx-scrolling-item-cards>. Composes
-  <lx-listing-card> the way a Marko app would (no Marko SectionHead —
+  <lx-card> the way a Marko app would (no Marko SectionHead —
   a heading in `@title` is enough).
 */
 import ScrollingItemCards from "./index.marko"
-import ListingCard from "../lx-listing-card/index.marko"
+import Card from "../lx-card/index.marko"
 
 export interface Input {
   scenario: "similar" | "promo" | "no-overflow" | "footer"
@@ -21,12 +21,12 @@ if=(scenario === "similar")
       h2#similar-cars -- Similar cars
     for|car, i| of=list
       @item
-        ListingCard href=`/m/${car.id}/` headingId=`similar-${car.id}` headingLevel=3
+        Card href=`/m/${car.id}/` headingId=`similar-${car.id}` headingLevel=3
           @media
             if=(i === 0)
-              img.listing-card__image src=`/m/${car.id}/cover/` alt="" width="640" height="480" loading="eager" fetchpriority="high" decoding="async"
+              img.lx-card__image src=`/m/${car.id}/cover/` alt="" width="640" height="480" loading="eager" fetchpriority="high" decoding="async"
             else
-              img.listing-card__image src=`/m/${car.id}/cover/` alt="" width="640" height="480" loading="lazy" decoding="async"
+              img.lx-card__image src=`/m/${car.id}/cover/` alt="" width="640" height="480" loading="lazy" decoding="async"
           @title -- ${car.title}
           @price -- ${car.price}
 else if=(scenario === "promo")
@@ -35,21 +35,21 @@ else if=(scenario === "promo")
       h2 -- This week's picks
     for|car, i| of=list
       @item
-        ListingCard href=`/m/${car.id}/` headingId=`featured-${car.id}` headingLevel=3
+        Card href=`/m/${car.id}/` headingId=`featured-${car.id}` headingLevel=3
           @media
             if=(i === 0)
-              img.listing-card__image src=`/m/${car.id}/cover/` alt="" width="640" height="480" loading="eager" fetchpriority="high" decoding="async"
+              img.lx-card__image src=`/m/${car.id}/cover/` alt="" width="640" height="480" loading="eager" fetchpriority="high" decoding="async"
             else
-              img.listing-card__image src=`/m/${car.id}/cover/` alt="" width="640" height="480" loading="lazy" decoding="async"
+              img.lx-card__image src=`/m/${car.id}/cover/` alt="" width="640" height="480" loading="lazy" decoding="async"
           @title -- ${car.title}
           @price -- ${car.price}
 else if=(scenario === "no-overflow")
   ScrollingItemCards controlsPlacement=controlsPlacement label="One car"
     for|car| of=list
       @item
-        ListingCard href=`/m/${car.id}/` headingId=`one-${car.id}` headingLevel=3
+        Card href=`/m/${car.id}/` headingId=`one-${car.id}` headingLevel=3
           @media
-            img.listing-card__image src=`/m/${car.id}/cover/` alt="" width="640" height="480" loading="eager" fetchpriority="high" decoding="async"
+            img.lx-card__image src=`/m/${car.id}/cover/` alt="" width="640" height="480" loading="eager" fetchpriority="high" decoding="async"
           @title -- ${car.title}
           @price -- ${car.price}
 else if=(scenario === "footer")
@@ -58,12 +58,12 @@ else if=(scenario === "footer")
       h2#with-footer -- Just listed
     for|car, i| of=list
       @item
-        ListingCard href=`/m/${car.id}/` headingId=`listed-${car.id}` headingLevel=3
+        Card href=`/m/${car.id}/` headingId=`listed-${car.id}` headingLevel=3
           @media
             if=(i === 0)
-              img.listing-card__image src=`/m/${car.id}/cover/` alt="" width="640" height="480" loading="eager" fetchpriority="high" decoding="async"
+              img.lx-card__image src=`/m/${car.id}/cover/` alt="" width="640" height="480" loading="eager" fetchpriority="high" decoding="async"
             else
-              img.listing-card__image src=`/m/${car.id}/cover/` alt="" width="640" height="480" loading="lazy" decoding="async"
+              img.lx-card__image src=`/m/${car.id}/cover/` alt="" width="640" height="480" loading="lazy" decoding="async"
           @title -- ${car.title}
           @price -- ${car.price}
     @footer

@@ -7,7 +7,7 @@ import { createServer } from "vite";
 import { getViteConfig } from "astro/config";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { _content, _html, _scope_id, _scope_reason, attrTag } from "marko/html";
-import { cases } from "../stories/listing-card-cases.ts";
+import { cases } from "../stories/card-cases.ts";
 
 /*
   node --test cannot import `.marko` or `.astro`. Marko is compiled with the
@@ -30,12 +30,12 @@ registerHooks({
   },
 });
 
-const { default: ListingCardMarko } = await import("../src/marko/lx-listing-card/index.marko");
+const { default: CardMarko } = await import("../src/marko/lx-card/index.marko");
 
 let slotId = 0;
 const htmlBody = (html) =>
   attrTag({
-    content: _content(`listing-card-slot-${slotId++}`, () => {
+    content: _content(`card-slot-${slotId++}`, () => {
       _scope_reason();
       _scope_id();
       _html(html);
@@ -92,7 +92,7 @@ test("Astro and Marko listing cards match for every shared case", async () => {
   const server = await createServer(await factory({ mode: "development", command: "serve" }));
   try {
     const astroMod = await server.ssrLoadModule(
-      fileURLToPath(new URL("../src/astro/ui/ListingCard.astro", import.meta.url)),
+      fileURLToPath(new URL("../src/astro/ui/Card.astro", import.meta.url)),
     );
     const container = await AstroContainer.create();
     for (const name of Object.keys(cases)) {
@@ -100,6 +100,7 @@ test("Astro and Marko listing cards match for every shared case", async () => {
       const astroHtml = await container.renderToString(astroMod.default, {
         props: {
           href: c.href,
+          variant: c.variant,
           headingLevel: c.headingLevel,
           headingId: c.headingId,
           linkLabel: c.linkLabel,
@@ -108,8 +109,9 @@ test("Astro and Marko listing cards match for every shared case", async () => {
         slots: slotsToAstro(c),
       });
 
-      const markoResult = await ListingCardMarko.render({
+      const markoResult = await CardMarko.render({
         href: c.href,
+        variant: c.variant,
         headingLevel: c.headingLevel,
         headingId: c.headingId,
         linkLabel: c.linkLabel,
@@ -124,6 +126,7 @@ test("Astro and Marko listing cards match for every shared case", async () => {
       });
       const markoHtml = typeof markoResult === "string" ? markoResult : markoResult.toString();
 
+      assert.equal(/\blx-card--background\b/.test(astroHtml), c.variant === "background", name);
       assert.equal(normalize(astroHtml), normalize(markoHtml), name);
     }
   } finally {

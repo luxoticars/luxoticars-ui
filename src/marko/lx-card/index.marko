@@ -1,15 +1,17 @@
 /*
-  Slotted listing card for Marko 6 — the twin of `astro/ui/ListingCard.astro`.
-  Same BEM block (`listing-card`) and shared stylesheet; no Marko-only fork.
+  Slotted listing card for Marko 6 — the twin of `astro/ui/Card.astro`.
+  Same BEM block (`lx-card`) and shared stylesheet; no Marko-only fork.
   Concise syntax, by repo convention.
 */
 import { cn } from "../../utils/cn.js"
-import { assertListingCardSlots } from "../../utils/listing-card-slots.js"
-import "../../styles/listing-card.css"
+import { assertCardSlots } from "../../utils/card-slots.js"
+import "../../styles/card.css"
 
 export interface Input extends Omit<Marko.HTML.Article, "content" | "title" | "aria-labelledby"> {
   /** Required. Target of the single stretched title link. */
   href: string
+  /** Place the media behind the content instead of above it. */
+  variant?: "default" | "background"
   /** `2` or `3`. @default 2 */
   headingLevel?: 2 | 3
   /** Optional id on the heading; when set, the article gets `aria-labelledby`. */
@@ -31,6 +33,7 @@ export interface Input extends Omit<Marko.HTML.Article, "content" | "title" | "a
 const/raw=input as Input & { "aria-labelledby"?: string }
 const/{
   href,
+  variant,
   headingLevel = 2,
   headingId,
   linkLabel,
@@ -47,33 +50,33 @@ const/{
   ...attrs
 }=raw
 
-const/_assert=assertListingCardSlots({
+const/_assert=assertCardSlots({
   href,
   titleText: title ? "x" : "",
   priceText: price ? "x" : "",
 })
-const/_level=(headingLevel === 3 ? 3 : headingLevel === 2 ? 2 : (() => { throw new Error("ListingCard: `headingLevel` must be 2 or 3.") })())
+const/_level=(headingLevel === 3 ? 3 : headingLevel === 2 ? 2 : (() => { throw new Error("Card: `headingLevel` must be 2 or 3.") })())
 const/Heading=(_level === 3 ? "h3" : "h2")
 
-article ...attrs class=cn("listing-card", className) aria-labelledby=headingId
+article ...attrs class=cn("lx-card", variant === "background" && "lx-card--background", className) aria-labelledby=headingId
   if=media
-    div.listing-card__media aria-hidden="true"
+    div.lx-card__media aria-hidden="true"
       ${media.content}
-  div.listing-card__body
+  div.lx-card__body
     if=kicker
-      p.listing-card__kicker
+      p.lx-card__kicker
         ${kicker.content}
-    ${Heading} class="listing-card__title" id=headingId
-      a.listing-card__link href=href aria-label=linkLabel
+    ${Heading} class="lx-card__title" id=headingId
+      a.lx-card__link href=href aria-label=linkLabel
         ${title.content}
-    p.listing-card__price
+    p.lx-card__price
       ${price.content}
     if=meta
-      p.listing-card__meta
+      p.lx-card__meta
         ${meta.content}
     if=location
-      p.listing-card__location
+      p.lx-card__location
         ${location.content}
   if=action
-    div.listing-card__action
+    div.lx-card__action
       ${action.content}
