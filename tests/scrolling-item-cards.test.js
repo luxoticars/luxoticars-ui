@@ -11,7 +11,10 @@ function createFixture({
   gap = 16,
   hasTitleCard = false,
   mqMatches = false,
+  scrollStep = null,
+  observeMutations = false,
 } = {}) {
+  const mutationObservers = [];
   const listeners = { scroll: [], resize: [], button: [] };
   const state = { scrollLeft, maxScroll: overflow ? maxScroll : 0, clientWidth };
   let active = null;
@@ -111,6 +114,19 @@ function createFixture({
       disconnect() {}
     },
   };
+  if (observeMutations) {
+    win.MutationObserver = class {
+      constructor(callback) {
+        this.callback = callback;
+        this.targets = [];
+        mutationObservers.push(this);
+      }
+      observe(target, options) {
+        this.targets.push({ target, options });
+      }
+      disconnect() {}
+    };
+  }
 
   const root = {
     ownerDocument: {
@@ -120,6 +136,7 @@ function createFixture({
       },
     },
     hasAttribute: () => false,
+    getAttribute: (name) => (name === "data-scroll-step" ? scrollStep : null),
     setAttribute() {},
     querySelector(sel) {
       if (sel === ".scrolling-item-cards__control--prev") return prev;
@@ -142,6 +159,7 @@ function createFixture({
     state,
     listeners,
     scrolled,
+    mutationObservers,
     setActive(btn) {
       active = btn;
     },
@@ -233,6 +251,48 @@ test("narrow viewport with a title-card scrollBys on track, not flow", () => {
   const nextClick = f.listeners.button.find((b) => b.kind === "next");
   nextClick.fn();
   assert.equal(f.scrolled.at(-1).name, "track");
+});
+
+test("replacing cards at an unchanged size re-syncs the controls", () => {
+  const f = createFixture({ overflow: false, observeMutations: true });
+  initScrollingItemCards(f.root);
+  assert.equal(f.next.hidden, true);
+
+  // New cards overflow, but the scrollport keeps its size and stays at 0: no scroll or resize fires.
+  f.state.maxScroll = 400;
+  for (const observer of f.mutationObservers) observer.callback([]);
+  assert.equal(f.next.hidden, false);
+  assert.equal(f.next.disabled, false);
+
+  f.state.maxScroll = 0;
+  for (const observer of f.mutationObservers) observer.callback([]);
+  assert.equal(f.prev.hidden, true);
+  assert.equal(f.next.hidden, true);
+});
+
+test("the mutation observer watches only the children of the flow and track", () => {
+  const f = createFixture({ observeMutations: true });
+  initScrollingItemCards(f.root);
+  const watched = f.mutationObservers.flatMap((o) => o.targets);
+  assert.deepEqual(watched.map((w) => w.target.name).sort(), ["flow", "track"]);
+  for (const { options } of watched) assert.deepEqual(options, { childList: true });
+});
+
+test("page step scrolls by the whole cards that fit the scrollport", () => {
+  // (350 + 16) / 116 fits 3 cards.
+  const f = createFixture({ scrollStep: "page", clientWidth: 350, itemWidth: 100, gap: 16 });
+  initScrollingItemCards(f.root);
+  f.listeners.button.find((b) => b.kind === "next").fn();
+  assert.equal(f.scrolled.at(-1).left, 348);
+  f.listeners.button.find((b) => b.kind === "prev").fn();
+  assert.equal(f.scrolled.at(-1).left, -348);
+});
+
+test("page step moves at least one card when the scrollport is narrower than a card", () => {
+  const f = createFixture({ scrollStep: "page", clientWidth: 80, itemWidth: 100, gap: 16 });
+  initScrollingItemCards(f.root);
+  f.listeners.button.find((b) => b.kind === "next").fn();
+  assert.equal(f.scrolled.at(-1).left, 116);
 });
 
 test("initScrollingItemCards(null) does nothing", () => {

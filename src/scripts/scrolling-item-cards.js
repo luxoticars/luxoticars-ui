@@ -1,7 +1,8 @@
 /*
   Progressive enhancement for `.scrolling-item-cards`: reveal prev/next, scroll
-  by one item, enable/disable at the ends. Native overflow remains the source
-  of truth. Installation on the same root twice is a no-op.
+  by one item (or a page with data-scroll-step="page"), enable/disable at the
+  ends. Native overflow remains the source of truth. Installation on the same
+  root twice is a no-op.
 */
 
 const installed = new WeakSet();
@@ -21,7 +22,11 @@ function measureStep(root, scrollport, win) {
     scrollport.querySelectorAll?.(".scrolling-item-cards__item")?.[0] ||
     root.querySelector(".scrolling-item-cards__item");
   const width = item?.offsetWidth || 0;
-  return width + gapOf(scrollport, win);
+  const gap = gapOf(scrollport, win);
+  const step = width + gap;
+  if (root.getAttribute?.("data-scroll-step") !== "page" || step <= 0) return step;
+  // Whole cards that fit the scrollport, at least one.
+  return step * Math.max(1, Math.floor((scrollport.clientWidth + gap) / step));
 }
 
 function activeScrollport(root, win) {
@@ -111,6 +116,12 @@ export function initScrollingItemCards(root) {
     const ro = new win.ResizeObserver(sync);
     if (flow) ro.observe(flow);
     if (track) ro.observe(track);
+  }
+  // Replacing cards can change the overflow without a resize or a scroll.
+  if (typeof win.MutationObserver === "function") {
+    const mo = new win.MutationObserver(sync);
+    if (flow) mo.observe(flow, { childList: true });
+    if (track) mo.observe(track, { childList: true });
   }
 
   sync();

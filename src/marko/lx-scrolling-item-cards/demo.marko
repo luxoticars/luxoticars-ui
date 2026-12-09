@@ -9,14 +9,15 @@ import Card from "../lx-card/index.marko"
 export interface Input {
   scenario: "similar" | "promo" | "no-overflow" | "footer"
   controlsPlacement?: "sides" | "top-start" | "top-center" | "top-end" | "bottom-start" | "bottom-center" | "bottom-end"
+  scrollStep?: "item" | "page"
 }
 
-const/{ scenario, controlsPlacement }=input
+const/{ scenario, controlsPlacement, scrollStep }=input
 const/cars=[{ id: "1", title: "Range Rover Vogue", price: "MYR 450,000" }, { id: "2", title: "Porsche 911", price: "MYR 890,000" }, { id: "3", title: "BMW M4", price: "MYR 520,000" }, { id: "4", title: "Mercedes-AMG GT", price: "MYR 780,000" }]
 const/list=(scenario === "no-overflow" ? cars.slice(0, 1) : cars)
 
 if=(scenario === "similar")
-  ScrollingItemCards controlsPlacement=controlsPlacement headingId="similar-cars" style="width:320px"
+  ScrollingItemCards controlsPlacement=controlsPlacement scrollStep=scrollStep headingId="similar-cars" style="width:320px"
     @title
       h2#similar-cars -- Similar cars
     for|car, i| of=list
