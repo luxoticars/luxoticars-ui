@@ -86,4 +86,15 @@ import Card from "@luxoticars/ui/astro/ui/Card";
   ${cardSnippet("2", "Porsche 911", "MYR 890,000", "lazy")}
   ${cardSnippet("3", "BMW M4", "MYR 520,000", "lazy")}
 </ScrollingItemCards>`,
+  PageStep: `---
+import ScrollingItemCards from "@luxoticars/ui/astro/ui/ScrollingItemCards";
+import Card from "@luxoticars/ui/astro/ui/Card";
+---
+<ScrollingItemCards headingId="similar-cars" controlsPlacement="bottom-end" scrollStep="page">
+  <h2 id="similar-cars" slot="title">Similar cars</h2>
+  ${cardSnippet("1", "Range Rover Vogue", "MYR 450,000", "priority")}
+  ${cardSnippet("2", "Porsche 911", "MYR 890,000", "lazy")}
+  ${cardSnippet("3", "BMW M4", "MYR 520,000", "lazy")}
+  ${cardSnippet("4", "Mercedes-AMG GT", "MYR 780,000", "lazy")}
+</ScrollingItemCards>`,
 } as const;

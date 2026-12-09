@@ -20,6 +20,12 @@ export interface Input extends Omit<Marko.HTML.Section, "content" | "title" | "a
    * @default "sides"
    */
   controlsPlacement?: "sides" | "top-start" | "top-center" | "top-end" | "bottom-start" | "bottom-center" | "bottom-end"
+  /**
+   * How far Previous / Next move. `item` moves one card. `page` moves every
+   * whole card that fits the scroller, at least one: fewer presses through a long row.
+   * @default "item"
+   */
+  scrollStep?: "item" | "page"
   title?: Marko.AttrTag<{ content: Marko.Body }>
   titleCard?: Marko.AttrTag<{ content: Marko.Body }>
   /** Repeatable item cards. */
@@ -35,6 +41,7 @@ const/{
   prevLabel = "Previous",
   nextLabel = "Next",
   controlsPlacement = "sides",
+  scrollStep = "item",
   class: className,
   title,
   titleCard,
@@ -52,7 +59,7 @@ const/_assert=_named ? true : (() => { throw new Error("ScrollingItemCards: one 
 const/[edge, align]=controlsPlacement.split("-")
 const/controlsClass=cn("scrolling-item-cards__controls", edge === "top" && "scrolling-item-cards__controls--top", align && align !== "end" && `scrolling-item-cards__controls--${align}`)
 
-section/root ...attrs class=cn("scrolling-item-cards", className) aria-labelledby=headingId aria-label=(headingId ? undefined : label)
+section/root ...attrs class=cn("scrolling-item-cards", className) aria-labelledby=headingId aria-label=(headingId ? undefined : label) data-scroll-step=(scrollStep === "page" ? "page" : undefined)
   if=title
     div.scrolling-item-cards__header
       ${title.content}

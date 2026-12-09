@@ -28,7 +28,7 @@ Placement is **CSS only**: the script is identical for every option, so it costs
 
 | What you pay | \`sides\` (default) | any corner option |
 | --- | --- | --- |
-| JS (\`scrolling-item-cards.js\`, minified) | 2,002 B raw · 832 B gzip · 711 B brotli | same |
+| JS (\`scrolling-item-cards.js\`, minified) | 2,301 B raw · 951 B gzip · 817 B brotli | same |
 | CSS (\`scrolling-item-cards.css\`, minified) | 3,379 B raw · 900 B gzip · 742 B brotli before this option existed | 3,798 B raw · 973 B gzip · 804 B brotli (**+73 B gzip, +62 B brotli**, once per page, shared by every instance) |
 | HTML per instance | 0 B | \`bottom-end\` +50 B · \`bottom-start\` +88 B · \`bottom-center\` +89 B · \`top-end\` +86 B · \`top-center\` +125 B (raw; repeated class names compress to a few bytes) |
 
@@ -40,6 +40,12 @@ Why it stays this small:
 - No new listeners, observers or measuring code: the same enable/disable logic drives all placements.
 
 Numbers are minified with esbuild and compressed at gzip level 9 / default brotli, measured against the stylesheet before this option was added. The page that never uses a corner option still receives the extra ~419 raw bytes of CSS, because the components import one stylesheet: if that matters to you, the cost is 73 B on the wire.
+
+## Step size
+
+\`scrollStep\` sets how far Previous / Next move. \`item\` (default) moves one card. \`page\` moves every whole card that fits the scroller, at least one, so a long row needs fewer presses. It renders \`data-scroll-step="page"\` on the section; the script reads it at click time.
+
+The script also re-checks the buttons when cards are added or removed, so a row whose cards are replaced at the same size (a filter, a new set of results) never keeps stale buttons. Both cost 113 B gzip together, in the JS row above.
 `,
       },
     },
@@ -52,11 +58,19 @@ Numbers are minified with esbuild and compressed at gzip level 9 / default brotl
       description: "Where Previous / Next sit. CSS only; no extra JS.",
       table: { defaultValue: { summary: "sides" } },
     },
+    scrollStep: {
+      control: "inline-radio",
+      options: ["item", "page"],
+      description: "How far Previous / Next move: one card, or every whole card that fits.",
+      table: { defaultValue: { summary: "item" } },
+    },
   },
 };
 
 type Rect = { top: number; bottom: number; left: number; right: number };
 const rectOf = (el: Element): Rect => el.getBoundingClientRect();
+
+const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
 async function settle(root: Element) {
   initScrollingItemCards(root);
@@ -162,6 +176,39 @@ export const ControlsTopStart = {
     if (rectOf(prev).left > rectOf(root).left + 2) throw new Error("start controls must align to the start edge");
   },
   parameters: { docs: { source: { language: "astro", code: scrollerSource.ControlsTopStart } } },
+};
+export const PageStep = {
+  args: { scenario: "similar", controlsPlacement: "bottom-end", scrollStep: "page" },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const root = rootOf(canvasElement) as HTMLElement;
+    if (root.dataset.scrollStep !== "page") throw new Error('scrollStep="page" must render data-scroll-step="page"');
+    // Narrow cards so more than one fits the 320px scroller.
+    root.style.setProperty("--scrolling-item-cards-item-width", "6rem");
+    await settle(root);
+    const track = root.querySelector<HTMLElement>(".scrolling-item-cards__track");
+    const next = root.querySelector<HTMLButtonElement>(".scrolling-item-cards__control--next");
+    const card = root.querySelector<HTMLElement>(".scrolling-item-cards__item");
+    if (!track || !next || !card) throw new Error("track, next and a card must render");
+    const steps: number[] = [];
+    const scrollBy = track.scrollBy.bind(track);
+    track.scrollBy = ((options: ScrollToOptions) => {
+      steps.push(options.left ?? 0);
+      scrollBy(options);
+    }) as typeof track.scrollBy;
+    next.click();
+    const stride = card.offsetWidth + parseFloat(getComputedStyle(track).columnGap);
+    if (!(steps[0] > stride)) throw new Error(`page step should move more than one card (${steps[0]} <= ${stride})`);
+
+    // Replacing the cards changes the overflow without a scroll or a resize.
+    const cards = [...track.children];
+    track.replaceChildren(cards[0]);
+    await frames();
+    if (!next.hidden) throw new Error("next must hide once the cards fit");
+    track.replaceChildren(...cards);
+    await frames();
+    if (next.hidden) throw new Error("next must show again once the cards overflow");
+  },
+  parameters: { docs: { source: { language: "astro", code: scrollerSource.PageStep } } },
 };
 export const ControlsBottomCenter = {
   args: { scenario: "similar", controlsPlacement: "bottom-center" },

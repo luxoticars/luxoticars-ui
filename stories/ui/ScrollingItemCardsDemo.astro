@@ -6,9 +6,10 @@ import SectionHead from "../../src/astro/SectionHead.astro";
 export interface Props {
   scenario: "similar" | "promo" | "no-overflow" | "footer";
   controlsPlacement?: ScrollingItemCardsProps["controlsPlacement"];
+  scrollStep?: ScrollingItemCardsProps["scrollStep"];
 }
 
-const { scenario, controlsPlacement } = Astro.props;
+const { scenario, controlsPlacement, scrollStep } = Astro.props;
 
 const cars = [
   { id: "1", title: "Range Rover Vogue", price: "MYR 450,000" },
@@ -23,7 +24,7 @@ const list = scenario === "no-overflow" ? cars.slice(0, 1) : cars;
   list && (
     <Fragment>
       {scenario === "similar" && (
-        <ScrollingItemCards controlsPlacement={controlsPlacement} headingId="similar-cars" style="width:320px">
+        <ScrollingItemCards controlsPlacement={controlsPlacement} scrollStep={scrollStep} headingId="similar-cars" style="width:320px">
           <SectionHead slot="title" title="Similar cars" headingId="similar-cars" linkHref="/search" linkLabel="View all" />
           {list.map((car, i) => (
             <div class="scrolling-item-cards__item">

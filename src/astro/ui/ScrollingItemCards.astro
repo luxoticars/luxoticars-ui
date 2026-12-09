@@ -32,6 +32,12 @@ export type Props = Omit<HTMLAttributes<"section">, Controlled> & {
     | "bottom-start"
     | "bottom-center"
     | "bottom-end";
+  /**
+   * How far Previous / Next move. `item` moves one card. `page` moves every
+   * whole card that fits the scroller, at least one: fewer presses through a long row.
+   * @default "item"
+   */
+  scrollStep?: "item" | "page";
 };
 
 /**
@@ -44,6 +50,7 @@ const {
   prevLabel = "Previous",
   nextLabel = "Next",
   controlsPlacement = "sides",
+  scrollStep = "item",
   class: className,
   "class:list": classList,
   ...attributes
@@ -83,6 +90,7 @@ const chevronNext =
   class={cn("scrolling-item-cards", className, classList)}
   aria-labelledby={headingId}
   aria-label={headingId ? undefined : label}
+  data-scroll-step={scrollStep === "page" ? "page" : undefined}
 >
   {
     hasTitle && (
