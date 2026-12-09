@@ -8,6 +8,7 @@ function createFixture({
   maxScroll = 400,
   clientWidth = 200,
   itemWidth = 100,
+  itemRectWidth = itemWidth,
   gap = 16,
   hasTitleCard = false,
   mqMatches = false,
@@ -57,7 +58,8 @@ function createFixture({
 
   const prev = makeButton("Previous", "prev");
   const next = makeButton("Next", "next");
-  const item = { offsetWidth: itemWidth };
+  // offsetWidth is rounded to a whole pixel; the rect keeps the fraction, as in a browser.
+  const item = { offsetWidth: itemWidth, getBoundingClientRect: () => ({ width: itemRectWidth }) };
   const titleCard = hasTitleCard ? { offsetWidth: itemWidth } : null;
 
   const scrolled = [];
@@ -286,6 +288,14 @@ test("page step scrolls by the whole cards that fit the scrollport", () => {
   assert.equal(f.scrolled.at(-1).left, 348);
   f.listeners.button.find((b) => b.kind === "prev").fn();
   assert.equal(f.scrolled.at(-1).left, -348);
+});
+
+test("page step counts fractional card widths that offsetWidth rounds up", () => {
+  // Two 152.5px cards and a 16px gap fill 321px exactly; a rounded 153px card would fit only one.
+  const f = createFixture({ scrollStep: "page", clientWidth: 321, itemWidth: 153, itemRectWidth: 152.5, gap: 16 });
+  initScrollingItemCards(f.root);
+  f.listeners.button.find((b) => b.kind === "next").fn();
+  assert.equal(f.scrolled.at(-1).left, 337);
 });
 
 test("page step moves at least one card when the scrollport is narrower than a card", () => {

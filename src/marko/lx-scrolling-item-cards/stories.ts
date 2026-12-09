@@ -24,7 +24,7 @@ Placement is **CSS only**: the script is identical for every option, so it costs
 
 | What you pay | \`sides\` (default) | any corner option |
 | --- | --- | --- |
-| JS (\`scrolling-item-cards.js\`, minified) | 2,263 B raw · 926 B gzip · 800 B brotli | same |
+| JS (\`scrolling-item-cards.js\`, minified) | 2,301 B raw · 951 B gzip · 817 B brotli | same |
 | CSS (\`scrolling-item-cards.css\`, minified) | 3,379 B raw · 900 B gzip · 742 B brotli before this option existed | 3,798 B raw · 973 B gzip · 804 B brotli (**+73 B gzip, +62 B brotli**, once per page, shared by every instance) |
 | HTML per instance | 0 B | \`bottom-end\` +50 B · \`bottom-start\` +88 B · \`bottom-center\` +89 B · \`top-end\` +86 B · \`top-center\` +125 B (raw; repeated class names compress to a few bytes) |
 
@@ -41,7 +41,7 @@ Numbers are minified with esbuild and compressed at gzip level 9 / default brotl
 
 \`scrollStep\` sets how far Previous / Next move. \`item\` (default) moves one card. \`page\` moves every whole card that fits the scroller, at least one, so a long row needs fewer presses. It renders \`data-scroll-step="page"\` on the section; the script reads it at click time.
 
-The script also re-checks the buttons when cards are added or removed, so a row whose cards are replaced at the same size (a filter, a new set of results) never keeps stale buttons. Both cost 88 B gzip together, in the JS row above.
+The script also re-checks the buttons when cards are added or removed, so a row whose cards are replaced at the same size (a filter, a new set of results) never keeps stale buttons. Both cost 113 B gzip together, in the JS row above.
 `,
       },
     },

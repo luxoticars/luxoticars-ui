@@ -21,7 +21,8 @@ function measureStep(root, scrollport, win) {
   const item =
     scrollport.querySelectorAll?.(".scrolling-item-cards__item")?.[0] ||
     root.querySelector(".scrolling-item-cards__item");
-  const width = item?.offsetWidth || 0;
+  // offsetWidth rounds to a whole pixel, which can drop a card from a page.
+  const width = item?.getBoundingClientRect?.().width || item?.offsetWidth || 0;
   const gap = gapOf(scrollport, win);
   const step = width + gap;
   if (root.getAttribute?.("data-scroll-step") !== "page" || step <= 0) return step;
