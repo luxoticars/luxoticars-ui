@@ -7,7 +7,8 @@ import { createServer } from "vite";
 import { getViteConfig } from "astro/config";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { _content, _html, _scope_id, _scope_reason, attrTag } from "marko/html";
-import { cases } from "../stories/card-cases.ts";
+import { cases, imageSrc, listing } from "../stories/card-cases.ts";
+import { createCard } from "../src/html/card.js";
 
 /*
   node --test cannot import `.marko` or `.astro`. Marko is compiled with the
@@ -53,6 +54,7 @@ function slotsToAstro(c) {
   if (c.slots.meta) slots.meta = c.slots.meta;
   if (c.slots.location) slots.location = c.slots.location;
   if (c.slots.action) slots.action = c.slots.action;
+  if (c.slots.extra) slots.default = c.slots.extra;
   return slots;
 }
 
@@ -101,6 +103,9 @@ test("Astro and Marko listing cards match for every shared case", async () => {
         props: {
           href: c.href,
           variant: c.variant,
+          surface: c.surface,
+          seam: c.seam,
+          pattern: c.pattern,
           headingLevel: c.headingLevel,
           headingId: c.headingId,
           linkLabel: c.linkLabel,
@@ -112,6 +117,9 @@ test("Astro and Marko listing cards match for every shared case", async () => {
       const markoResult = await CardMarko.render({
         href: c.href,
         variant: c.variant,
+        surface: c.surface,
+        seam: c.seam,
+        pattern: c.pattern,
         headingLevel: c.headingLevel,
         headingId: c.headingId,
         linkLabel: c.linkLabel,
@@ -123,11 +131,18 @@ test("Astro and Marko listing cards match for every shared case", async () => {
         meta: c.slots.meta ? htmlBody(c.slots.meta) : undefined,
         location: c.slots.location ? htmlBody(c.slots.location) : undefined,
         action: c.slots.action ? htmlBody(c.slots.action) : undefined,
+        content: c.slots.extra ? htmlBody(c.slots.extra).content : undefined,
       });
       const markoHtml = typeof markoResult === "string" ? markoResult : markoResult.toString();
 
       assert.equal(/\blx-card--background\b/.test(astroHtml), c.variant === "background", name);
       assert.equal(normalize(astroHtml), normalize(markoHtml), name);
+
+      const html = createCard({ ...c, listing, imageSrc });
+      const classes = (markup) => markup.match(/<article[^>]* class="([^"]+)"/)?.[1];
+      const pattern = (markup) => markup.match(/<svg class="lx-card__pattern"[\s\S]*?<\/svg>/)?.[0];
+      assert.equal(classes(astroHtml), classes(html), name);
+      assert.equal(normalize(pattern(astroHtml) ?? ""), normalize(pattern(html) ?? ""), name);
     }
   } finally {
     await server.close();

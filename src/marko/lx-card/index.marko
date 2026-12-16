@@ -4,14 +4,13 @@
   Concise syntax, by repo convention.
 */
 import { cn } from "../../utils/cn.js"
+import { cardPresentation, type CardPresentationOptions } from "../../utils/card-presentation.js"
 import { assertCardSlots } from "../../utils/card-slots.js"
 import "../../styles/card.css"
 
-export interface Input extends Omit<Marko.HTML.Article, "content" | "title" | "aria-labelledby"> {
+export interface Input extends Omit<Marko.HTML.Article, "content" | "title" | "aria-labelledby">, CardPresentationOptions {
   /** Target of the single stretched title link. When omitted, the title is plain text. */
   href?: string
-  /** Place the media behind the content instead of above it. */
-  variant?: "default" | "background"
   /** `2` or `3`. @default 2 */
   headingLevel?: 2 | 3
   /** Optional id on the heading; when set, the article gets `aria-labelledby`. */
@@ -27,13 +26,17 @@ export interface Input extends Omit<Marko.HTML.Article, "content" | "title" | "a
   meta?: Marko.AttrTag<{ content: Marko.Body }>
   location?: Marko.AttrTag<{ content: Marko.Body }>
   action?: Marko.AttrTag<{ content: Marko.Body }>
-  content?: never
+  /** Default body content, rendered below the card's heading and details. */
+  content?: Marko.Body
 }
 
 const/raw=input as Input & { "aria-labelledby"?: string }
 const/{
   href,
   variant,
+  surface,
+  seam,
+  pattern,
   headingLevel = 2,
   headingId,
   linkLabel,
@@ -45,7 +48,7 @@ const/{
   meta,
   location,
   action,
-  content: _content,
+  content,
   "aria-labelledby": _labelledby,
   ...attrs
 }=raw
@@ -58,10 +61,19 @@ const/_assert=assertCardSlots({
 const/_level=(headingLevel === 3 ? 3 : headingLevel === 2 ? 2 : (() => { throw new Error("Card: `headingLevel` must be 2 or 3.") })())
 const/Heading=(_level === 3 ? "h3" : "h2")
 
-article ...attrs class=cn("lx-card", variant === "background" && "lx-card--background", className) aria-labelledby=headingId
+const/presentation=cardPresentation({ variant, surface, seam, pattern })
+const/motif=presentation.motif
+
+article ...attrs class=cn(presentation.className, className) aria-labelledby=headingId
   if=media
     div.lx-card__media aria-hidden="true"
       ${media.content}
+  if=motif
+    svg.lx-card__pattern data-season=motif.name aria-hidden="true" viewBox="0 0 320 240" preserveAspectRatio="xMaxYMid slice" fill="none" stroke="currentColor"
+      for|d| of=motif.stroke
+        path d=d
+      for|d| of=motif.fill
+        path d=d fill="currentColor" stroke="none"
   div.lx-card__body
     if=kicker
       p.lx-card__kicker
@@ -83,3 +95,6 @@ article ...attrs class=cn("lx-card", variant === "background" && "lx-card--backg
   if=action
     div.lx-card__action
       ${action.content}
+  if=content
+    div.lx-card__extra
+      ${content}

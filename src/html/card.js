@@ -1,4 +1,5 @@
 import { escapeHtml } from "./utils.js";
+import { cardPresentation } from "../utils/card-presentation.js";
 import { cardKicker, cardLocation, cardMeta, cardPrice, cardTitle } from "../utils/card.js";
 
 /*
@@ -14,6 +15,9 @@ export const createCard = ({
   href,
   imageSrc,
   variant,
+  surface,
+  seam,
+  pattern,
   flagSrc,
   headingLevel = 2,
   idPrefix = "card",
@@ -22,15 +26,21 @@ export const createCard = ({
   const kicker = cardKicker(listing);
   const meta = cardMeta(listing);
   const h = headingLevel === 3 ? "h3" : "h2";
+  const { className, motif } = cardPresentation({ variant, surface, seam, pattern });
   const media = imageSrc
     ? `<img class="lx-card__image" src="${escapeHtml(imageSrc)}" alt="" loading="lazy" decoding="async" width="640" height="480" referrerpolicy="no-referrer">`
-    : `<span class="lx-card__no-photo">Photo unavailable</span>`;
+    : variant === "compact" ? "" : `<span class="lx-card__no-photo">Photo unavailable</span>`;
   // Decorative: the state is named in the text beside it.
   const flag = flagSrc
     ? `<img class="lx-card__flag" src="${escapeHtml(flagSrc)}" alt="" width="24" height="12" loading="lazy" decoding="async">`
     : "";
-  return `<article class="lx-card${variant === "background" ? " lx-card--background" : ""}" aria-labelledby="${escapeHtml(id)}">
-  <div class="lx-card__media" aria-hidden="true">${media}</div>
+  const svg = motif ? `<svg class="lx-card__pattern" data-season="${motif.name}" aria-hidden="true" viewBox="0 0 320 240" preserveAspectRatio="xMaxYMid slice" fill="none" stroke="currentColor">${[
+    ...motif.stroke.map((d) => `<path d="${d}"></path>`),
+    ...motif.fill.map((d) => `<path d="${d}" fill="currentColor" stroke="none"></path>`),
+  ].join("")}</svg>` : "";
+  return `<article class="${className}" aria-labelledby="${escapeHtml(id)}">${media ? `
+  <div class="lx-card__media" aria-hidden="true">${media}</div>` : ""}${svg ? `
+  ${svg}` : ""}
   <div class="lx-card__body">${kicker ? `
     <p class="lx-card__kicker">${escapeHtml(kicker)}</p>` : ""}
     <${h} class="lx-card__title" id="${escapeHtml(id)}">${href ? `<a class="lx-card__link" href="${escapeHtml(href)}" aria-label="${escapeHtml(listing.title.trim() || cardTitle(listing))}">${escapeHtml(cardTitle(listing))}</a>` : escapeHtml(cardTitle(listing))}</${h}>
