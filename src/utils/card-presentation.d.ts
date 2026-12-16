@@ -8,7 +8,7 @@ export interface CardPresentationOptions {
   surface?: "default" | "glass";
   /** Draw a gradient outline and highlight along the top edge. @default false */
   seam?: boolean;
-  /** Decorative line art. "seasonal" uses today's festival in Malaysia or falls back to "plain". @default "none" */
+  /** Decorative line art. "seasonal" uses the Malaysian date at render time, or "plain" between festivals. Rebuild static pages or refresh cached HTML to update the motif. @default "none" */
   pattern?: "none" | "plain" | "seasonal" | Season;
 }
 

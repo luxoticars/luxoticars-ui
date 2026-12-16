@@ -6,7 +6,7 @@ import type { CardOptions } from "../src/html/card";
 */
 import "../src/styles/card.css";
 
-import { assertCardPresentation, assertCardTree, cases, imageSrc, listing, presentationControls } from "./card-cases";
+import { assertCardPresentation, assertCardTree, type CardCase, cases, imageSrc, listing, presentationControls } from "./card-cases";
 
 /**
  * One listing as a card, the same on the home page and in the search results.
@@ -49,11 +49,13 @@ export const SparseListing = {
   args: { listing: { id: "x1", title: "Porsche 911 GT3", price: null }, href: "#card-x1" },
 };
 
-const cosmeticStory = ({ variant, surface, seam, pattern }: CardOptions) => {
-  const args = { listing, imageSrc, variant, surface, seam, pattern };
+const cosmeticStory = (name: "CompactGlass" | "DefaultGlass" | "BackgroundSeasonal") => {
+  const { variant, surface, seam, pattern, href }: CardCase = cases[name];
+  const args = { listing, imageSrc, variant, surface, seam, pattern, href, idPrefix: variant === "compact" ? "compact" : name };
   return {
     args,
     play: ({ canvasElement }: { canvasElement: HTMLElement }) => {
+      if (name === "CompactGlass") return assertCardTree(canvasElement, name);
       const article = canvasElement.querySelector("article.lx-card");
       if (!article) throw new Error("Missing card");
       assertCardPresentation(article, args);
@@ -61,6 +63,6 @@ const cosmeticStory = ({ variant, surface, seam, pattern }: CardOptions) => {
   };
 };
 
-export const CompactGlass = cosmeticStory({ listing, ...cases.CompactGlass });
-export const DefaultGlass = cosmeticStory({ listing, ...cases.DefaultGlass });
-export const BackgroundSeasonal = cosmeticStory({ listing, ...cases.BackgroundSeasonal });
+export const CompactGlass = cosmeticStory("CompactGlass");
+export const DefaultGlass = cosmeticStory("DefaultGlass");
+export const BackgroundSeasonal = cosmeticStory("BackgroundSeasonal");

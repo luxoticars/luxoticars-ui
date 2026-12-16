@@ -13,7 +13,7 @@ export const presentationControls = {
   variant: { control: "inline-radio", options: ["default", "background", "compact"], description: "Media above, behind, or beside the text." },
   surface: { control: "inline-radio", options: ["default", "glass"], description: "Solid or frosted glass surface." },
   seam: { control: "boolean", description: "Show the gradient edge and top highlight." },
-  pattern: { control: "select", options: ["none", "plain", "seasonal", ...SEASONS], description: 'Decorative line art. "seasonal" follows today in Malaysia, with plain lines between festivals.' },
+  pattern: { control: "select", options: ["none", "plain", "seasonal", ...SEASONS], description: 'Decorative line art. "seasonal" uses the Malaysian date at render time, with plain lines between festivals. Static and cached pages keep that motif until rebuilt or refreshed.' },
 } as const;
 
 export interface CardCase extends CardPresentationOptions {
@@ -91,7 +91,8 @@ export const cases = {
     headingId: "card-lcp",
     slots: { media: `${photo} loading="eager" fetchpriority="high">`, title: slots.title, price: slots.price },
   },
-  CompactGlass: {
+  CompactGlass: { href: "#compact-ferrari-coupe", headingId: "compact-ferrari-coupe", variant: "compact", surface: "glass", seam: true, pattern: "raya", slots },
+  CompactPromo: {
     variant: "compact",
     surface: "glass",
     seam: true,
@@ -103,7 +104,7 @@ export const cases = {
       kicker: "First listing",
       title: "It's on us",
       price: "Free",
-      action: '<button type="button">Hide</button>',
+      action: '<button type="button" style="min-height:24px">Hide</button>',
       extra: 'Your first listing is free. <a href="#submit">Submit for review</a>.',
     },
   },
@@ -233,6 +234,9 @@ export function assertCardTree(root: ParentNode, name: keyof typeof cases) {
   const action = article.querySelector(":scope > .lx-card__action");
   if (c.slots.action) {
     if (!action) throw new Error(`${name}: action`);
+    if (name === "CompactPromo" && (action.querySelector("button")?.getBoundingClientRect().height ?? 0) < 24) {
+      throw new Error(`${name}: Hide target must be at least 24px tall`);
+    }
   } else if (action) {
     throw new Error(`${name}: unexpected action`);
   }

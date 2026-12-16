@@ -307,7 +307,7 @@
 }
 
 :is(.lx-card--compact, .lx-card--glass) :is(.lx-card__kicker, .lx-card__meta, .lx-card__location) {
-  color: color-mix(in oklch, var(--_text) 82%, transparent);
+  color: color-mix(in oklch, var(--_text) 88%, transparent);
 }
 
 :where(.lx-card--glass, .lx-card--seam) {
@@ -335,11 +335,12 @@
   box-shadow: 0 1px 2px oklch(20% 0.02 264 / 0.06), 0 14px 36px -12px oklch(20% 0.04 264 / 0.28);
 }
 
-@supports (backdrop-filter: blur(1px)) and (background: light-dark(white, black)) and (color: color-mix(in oklch, white, transparent)) {
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) and (background: light-dark(white, black)) and (color: color-mix(in oklch, white, transparent)) {
   .lx-card--glass {
     background:
       linear-gradient(165deg, light-dark(oklch(100% 0 0 / 0.95), oklch(100% 0 0 / 0.1)), light-dark(oklch(100% 0 0 / 0.55), oklch(100% 0 0 / 0.03)) 50%, transparent 95%),
       color-mix(in oklch, light-dark(color-mix(in oklch, var(--_tint) 70%, oklch(97% 0.01 250)), var(--_tint)) 85%, transparent);
+    -webkit-backdrop-filter: blur(var(--lux-glass-blur, 16px)) saturate(var(--lux-glass-saturate, 1.6));
     backdrop-filter: blur(var(--lux-glass-blur, 16px)) saturate(var(--lux-glass-saturate, 1.6));
   }
 }
@@ -347,6 +348,7 @@
 @media (prefers-reduced-transparency: reduce) {
   .lx-card--glass {
     background: var(--_tint);
+    -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 }
@@ -363,8 +365,9 @@
   border-radius: inherit;
   pointer-events: none;
   background: linear-gradient(to bottom, var(--_seam), light-dark(oklch(20% 0.018 264 / 0.14), oklch(100% 0 0 / 0.07)) 45%);
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 
 .lx-card--seam::after {

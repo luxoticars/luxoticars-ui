@@ -95,7 +95,8 @@ const cosmeticStory = (name: keyof typeof cases) => ({
   parameters: { docs: { source: { language: "astro", code: cardSource(name) } } },
 });
 
-/** A compact head with decorative media, an action, and extra content in the default slot. Set `--lx-card-accent` to tint the tile. */
 export const CompactGlass = cosmeticStory("CompactGlass");
+/** A compact head with decorative media, an action, and extra content in the default slot. Set `--lx-card-accent` to tint the tile. */
+export const CompactPromo = cosmeticStory("CompactPromo");
 export const DefaultGlass = cosmeticStory("DefaultGlass");
 export const BackgroundSeasonal = cosmeticStory("BackgroundSeasonal");

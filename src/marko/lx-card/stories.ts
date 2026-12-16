@@ -84,5 +84,6 @@ export const WithAction: Story = { args: toArgs("WithAction"), render, play: pla
 export const HeadingLevel3: Story = { args: toArgs("HeadingLevel3"), render, play: play("HeadingLevel3") };
 export const PriorityImage: Story = { args: toArgs("PriorityImage"), render, play: play("PriorityImage") };
 export const CompactGlass: Story = { args: toArgs("CompactGlass"), render, play: play("CompactGlass") };
+export const CompactPromo: Story = { args: toArgs("CompactPromo"), render, play: play("CompactPromo") };
 export const DefaultGlass: Story = { args: toArgs("DefaultGlass"), render, play: play("DefaultGlass") };
 export const BackgroundSeasonal: Story = { args: toArgs("BackgroundSeasonal"), render, play: play("BackgroundSeasonal") };
