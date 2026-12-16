@@ -6,16 +6,15 @@
 */
 import type { HTMLAttributes } from "astro/types";
 import { cn } from "../../utils/cn.js";
+import { cardPresentation, type CardPresentationOptions } from "../../utils/card-presentation.js";
 import { assertCardSlots } from "../../utils/card-slots.js";
 import "../../styles/card.css";
 
 type Controlled = "aria-labelledby";
 
-export type Props = Omit<HTMLAttributes<"article">, Controlled> & {
+export type Props = Omit<HTMLAttributes<"article">, Controlled> & CardPresentationOptions & {
   /** Target of the single stretched title link. When omitted, the title is plain text. */
   href?: string;
-  /** Place the media behind the content instead of above it. */
-  variant?: "default" | "background";
   /** `2` or `3`. @default 2 */
   headingLevel?: 2 | 3;
   /** Optional id on the heading; when set, the article gets `aria-labelledby`. */
@@ -30,6 +29,9 @@ export type Props = Omit<HTMLAttributes<"article">, Controlled> & {
 const {
   href,
   variant,
+  surface,
+  seam,
+  pattern,
   headingLevel = 2,
   headingId,
   linkLabel,
@@ -61,22 +63,32 @@ const kickerHtml = Astro.slots.has("kicker") ? await Astro.slots.render("kicker"
 const metaHtml = Astro.slots.has("meta") ? await Astro.slots.render("meta") : "";
 const locationHtml = Astro.slots.has("location") ? await Astro.slots.render("location") : "";
 const actionHtml = Astro.slots.has("action") ? await Astro.slots.render("action") : "";
+const extraHtml = Astro.slots.has("default") ? await Astro.slots.render("default") : "";
 
 const hasKicker = textOf(kickerHtml) !== "" || /<[^>]+>/.test(kickerHtml);
 const hasMeta = textOf(metaHtml) !== "" || /<[^>]+>/.test(metaHtml);
 const hasLocation = textOf(locationHtml) !== "" || /<[^>]+>/.test(locationHtml);
 const hasMedia = mediaHtml.trim() !== "";
 const hasAction = actionHtml.trim() !== "";
+const { className: cardClass, motif } = cardPresentation({ variant, surface, seam, pattern });
 ---
 
 <article
   {...rest}
-  class={cn("lx-card", variant === "background" && "lx-card--background", className, classList)}
+  class={cn(cardClass, className, classList)}
   aria-labelledby={headingId}
 >
   {
     hasMedia && (
       <div class="lx-card__media" aria-hidden="true" set:html={mediaHtml} />
+    )
+  }
+  {
+    motif && (
+      <svg class="lx-card__pattern" data-season={motif.name} aria-hidden="true" viewBox="0 0 320 240" preserveAspectRatio="xMaxYMid slice" fill="none" stroke="currentColor">
+        {motif.stroke.map((d) => <path d={d} />)}
+        {motif.fill.map((d) => <path d={d} fill="currentColor" stroke="none" />)}
+      </svg>
     )
   }
   <div class="lx-card__body">
@@ -95,4 +107,5 @@ const hasAction = actionHtml.trim() !== "";
     {hasLocation && <p class="lx-card__location" set:html={locationHtml} />}
   </div>
   {hasAction && <div class="lx-card__action" set:html={actionHtml} />}
+  {extraHtml.trim() !== "" && <div class="lx-card__extra" set:html={extraHtml} />}
 </article>

@@ -106,6 +106,29 @@ test("the full-bleed image layout is opt-in", () => {
   assert.match(createCard({ listing: listing(), variant: "background" }), /class="lx-card lx-card--background"/);
 });
 
+test("compact, glass and seam can be combined without changing the title link", () => {
+  const html = createCard({ listing: listing(), variant: "compact", surface: "glass", seam: true, href: "/m/abc/" });
+  assert.match(html, /class="lx-card lx-card--compact lx-card--glass lx-card--seam"/);
+  assert.match(html, /class="lx-card__link" href="\/m\/abc\/"/);
+  assert.doesNotMatch(html, /lx-card__media|lx-card__pattern/);
+});
+
+test("patterns apply independently of layout and surface", () => {
+  const options = { listing: listing(), variant: "background" };
+  assert.doesNotMatch(createCard(options), /lx-card--glass|lx-card--seam|lx-card__pattern/);
+  assert.doesNotMatch(createCard({ ...options, pattern: "none" }), /lx-card__pattern/);
+  assert.match(createCard({ ...options, pattern: "plain" }), /data-season="plain" aria-hidden="true"/);
+  assert.match(createCard({ ...options, pattern: "raya" }), /data-season="raya" aria-hidden="true"/);
+});
+
+test("the seasonal pattern uses the date in Malaysia, with plain lines between festivals", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-22T16:30:00Z") });
+  const options = { listing: listing(), pattern: "seasonal" };
+  assert.match(createCard(options), /data-season="christmas"/);
+  t.mock.timers.setTime(new Date("2026-12-22T15:30:00Z").getTime());
+  assert.match(createCard(options), /data-season="plain"/);
+});
+
 test("every value is escaped", () => {
   const html = createCard({ listing: listing({ id: 'x"><b>', title: "<script>alert(1)</script>" }), href: '/m/"x' });
   assert.doesNotMatch(html, /<script>|<b>|href="\/m\/"x"/);

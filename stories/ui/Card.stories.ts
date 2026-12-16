@@ -3,6 +3,7 @@ import {
   assertCardTree,
   cases,
   cardSource,
+  presentationControls,
   type CardCase,
 } from "../card-cases";
 import "../../src/styles/card.css";
@@ -10,6 +11,9 @@ import "../../src/styles/card.css";
 const toArgs = (c: CardCase) => ({
   href: c.href,
   variant: c.variant,
+  surface: c.surface,
+  seam: c.seam,
+  pattern: c.pattern,
   headingLevel: c.headingLevel,
   headingId: c.headingId,
   linkLabel: c.linkLabel,
@@ -22,6 +26,7 @@ const toArgs = (c: CardCase) => ({
     ...(c.slots.meta ? { meta: c.slots.meta } : {}),
     ...(c.slots.location ? { location: c.slots.location } : {}),
     ...(c.slots.action ? { action: c.slots.action } : {}),
+    ...(c.slots.extra ? { default: c.slots.extra } : {}),
   },
 });
 
@@ -41,6 +46,7 @@ export default {
   component: Card,
   tags: ["autodocs"],
   argTypes: {
+    ...presentationControls,
     slots: { table: { disable: true } },
   },
 };
@@ -82,3 +88,14 @@ export const PriorityImage = {
   play: play("PriorityImage"),
   parameters: { docs: { source: { language: "astro", code: cardSource("PriorityImage") } } },
 };
+
+const cosmeticStory = (name: keyof typeof cases) => ({
+  args: toArgs(cases[name]),
+  play: play(name),
+  parameters: { docs: { source: { language: "astro", code: cardSource(name) } } },
+});
+
+/** A compact head with decorative media, an action, and extra content in the default slot. Set `--lx-card-accent` to tint the tile. */
+export const CompactGlass = cosmeticStory("CompactGlass");
+export const DefaultGlass = cosmeticStory("DefaultGlass");
+export const BackgroundSeasonal = cosmeticStory("BackgroundSeasonal");

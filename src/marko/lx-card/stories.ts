@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/marko";
 import Card, { type Input } from "./index.marko";
 import StoryCard, { type Input as StoryInput } from "./story-card.stories.marko";
-import { assertCardTree, cases, type CardCase } from "../../../stories/card-cases";
+import { assertCardTree, cases, presentationControls, type CardCase } from "../../../stories/card-cases";
 
 /**
  * `<lx-card>` for Marko 6 apps. Discovered through marko.json:
@@ -26,7 +26,8 @@ export default {
   tags: ["autodocs"],
   argTypes: {
     href: { control: "text", description: "Target of the stretched title link. Omit for a plain-text title." },
-    variant: { control: "inline-radio", options: ["default", "background"] },
+    ...presentationControls,
+    content: { description: "Default body content below the card's details. Set --lx-card-accent to tint a compact media tile." },
     headingLevel: {
       control: "inline-radio",
       options: [2, 3],
@@ -51,6 +52,9 @@ function toArgs(name: keyof typeof cases): StoryInput {
   return {
     href: c.href,
     variant: c.variant,
+    surface: c.surface,
+    seam: c.seam,
+    pattern: c.pattern,
     headingLevel: c.headingLevel,
     headingId: c.headingId,
     linkLabel: c.linkLabel,
@@ -62,6 +66,7 @@ function toArgs(name: keyof typeof cases): StoryInput {
     metaHtml: c.slots.meta,
     locationHtml: c.slots.location,
     actionHtml: c.slots.action,
+    extraHtml: c.slots.extra,
   };
 }
 
@@ -78,3 +83,6 @@ export const WithKickerMetaLocation: Story = {
 export const WithAction: Story = { args: toArgs("WithAction"), render, play: play("WithAction") };
 export const HeadingLevel3: Story = { args: toArgs("HeadingLevel3"), render, play: play("HeadingLevel3") };
 export const PriorityImage: Story = { args: toArgs("PriorityImage"), render, play: play("PriorityImage") };
+export const CompactGlass: Story = { args: toArgs("CompactGlass"), render, play: play("CompactGlass") };
+export const DefaultGlass: Story = { args: toArgs("DefaultGlass"), render, play: play("DefaultGlass") };
+export const BackgroundSeasonal: Story = { args: toArgs("BackgroundSeasonal"), render, play: play("BackgroundSeasonal") };

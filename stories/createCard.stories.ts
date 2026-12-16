@@ -6,7 +6,7 @@ import type { CardOptions } from "../src/html/card";
 */
 import "../src/styles/card.css";
 
-import { assertCardTree, cases, imageSrc, listing } from "./card-cases";
+import { assertCardPresentation, assertCardTree, cases, imageSrc, listing, presentationControls } from "./card-cases";
 
 /**
  * One listing as a card, the same on the home page and in the search results.
@@ -22,7 +22,7 @@ export default {
     return host;
   },
   argTypes: {
-    variant: { control: "inline-radio", options: ["default", "background"] },
+    ...presentationControls,
     listing: { control: "object" },
     href: { control: "text" },
     imageSrc: { control: "text" },
@@ -48,3 +48,19 @@ export const WithoutPhoto = { args: { listing, idPrefix: "without-photo", href: 
 export const SparseListing = {
   args: { listing: { id: "x1", title: "Porsche 911 GT3", price: null }, href: "#card-x1" },
 };
+
+const cosmeticStory = ({ variant, surface, seam, pattern }: CardOptions) => {
+  const args = { listing, imageSrc, variant, surface, seam, pattern };
+  return {
+    args,
+    play: ({ canvasElement }: { canvasElement: HTMLElement }) => {
+      const article = canvasElement.querySelector("article.lx-card");
+      if (!article) throw new Error("Missing card");
+      assertCardPresentation(article, args);
+    },
+  };
+};
+
+export const CompactGlass = cosmeticStory({ listing, ...cases.CompactGlass });
+export const DefaultGlass = cosmeticStory({ listing, ...cases.DefaultGlass });
+export const BackgroundSeasonal = cosmeticStory({ listing, ...cases.BackgroundSeasonal });

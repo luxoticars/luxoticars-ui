@@ -1,14 +1,13 @@
 import type { CardFields } from "../utils/card";
+import type { CardPresentationOptions } from "../utils/card-presentation.js";
 
 export type { CardFields };
 
-export interface CardOptions {
+export interface CardOptions extends CardPresentationOptions {
   listing: CardFields;
-  /** Place the cover behind the content instead of above it. */
-  variant?: "default" | "background";
   /** Where the card links. Omit for a plain-text title. */
   href?: string;
-  /** The cover photo. Without one the card shows "Photo unavailable". */
+  /** The cover photo. When omitted, compact cards skip the tile; others show "Photo unavailable". */
   imageSrc?: string | null;
   /** A state flag shown before the location. Decorative. */
   flagSrc?: string | null;

@@ -6,10 +6,18 @@
 */
 
 import { cardKicker, cardLocation, cardMeta, cardPrice, cardTitle } from "../src/utils/card.js";
+import type { CardPresentationOptions } from "../src/utils/card-presentation.js";
+import { seasonOn, SEASONS } from "../src/utils/season.js";
 
-export interface CardCase {
-  variant?: "default" | "background";
-  href: string;
+export const presentationControls = {
+  variant: { control: "inline-radio", options: ["default", "background", "compact"], description: "Media above, behind, or beside the text." },
+  surface: { control: "inline-radio", options: ["default", "glass"], description: "Solid or frosted glass surface." },
+  seam: { control: "boolean", description: "Show the gradient edge and top highlight." },
+  pattern: { control: "select", options: ["none", "plain", "seasonal", ...SEASONS], description: 'Decorative line art. "seasonal" follows today in Malaysia, with plain lines between festivals.' },
+} as const;
+
+export interface CardCase extends CardPresentationOptions {
+  href?: string;
   headingLevel?: 2 | 3;
   headingId?: string;
   linkLabel?: string;
@@ -22,6 +30,7 @@ export interface CardCase {
     meta?: string;
     location?: string;
     action?: string;
+    extra?: string;
   };
 }
 
@@ -82,6 +91,24 @@ export const cases = {
     headingId: "card-lcp",
     slots: { media: `${photo} loading="eager" fetchpriority="high">`, title: slots.title, price: slots.price },
   },
+  CompactGlass: {
+    variant: "compact",
+    surface: "glass",
+    seam: true,
+    pattern: "raya",
+    href: "#first-listing",
+    headingId: "first-listing",
+    slots: {
+      media: "<span>✦</span>",
+      kicker: "First listing",
+      title: "It's on us",
+      price: "Free",
+      action: '<button type="button">Hide</button>',
+      extra: 'Your first listing is free. <a href="#submit">Submit for review</a>.',
+    },
+  },
+  DefaultGlass: { href: "#glass-ferrari", headingId: "glass-ferrari", surface: "glass", seam: true, pattern: "plain", slots },
+  BackgroundSeasonal: { href: "#seasonal-ferrari", headingId: "seasonal-ferrari", variant: "background", surface: "glass", seam: true, pattern: "seasonal", slots },
 } satisfies Record<string, CardCase>;
 
 /** Consumer markup shown in Astro Show code (imports + slots), not a raw args object. */
@@ -89,7 +116,14 @@ export const cardSource = (name: keyof typeof cases) => {
   // `satisfies` keeps each case's own keys, so optional fields are not on every
   // member. Read them through the shared case type.
   const c = cases[name] as CardCase;
-  const variant = c.variant ? `\n  variant="${c.variant}"` : "";
+  const props = [
+    c.href && ` href="${c.href}"`,
+    c.variant && `\n  variant="${c.variant}"`,
+    c.surface && `\n  surface="${c.surface}"`,
+    c.seam && "\n  seam",
+    c.pattern && `\n  pattern="${c.pattern}"`,
+  ].filter(Boolean).join("");
+  const extra = c.slots.extra ? `\n  ${c.slots.extra}` : "";
   const level = c.headingLevel === 3 ? "\n  headingLevel={3}" : "";
   const id = c.headingId ? `\n  headingId="${c.headingId}"` : "";
   const media = c.slots.media ? `\n  <Fragment slot="media">${c.slots.media}</Fragment>` : "";
@@ -102,23 +136,38 @@ export const cardSource = (name: keyof typeof cases) => {
   return `---
 import Card from "@luxoticars/ui/astro/ui/Card";
 ---
-<Card href="${c.href}"${id}${level}${variant}>${media}${kicker}
+<Card${props}${id}${level}>${media}${kicker}
   <Fragment slot="title">${c.slots.title}</Fragment>
-  <Fragment slot="price">${c.slots.price}</Fragment>${meta}${location}${action}
+  <Fragment slot="price">${c.slots.price}</Fragment>${meta}${location}${action}${extra}
 </Card>`;
 };
 
-/**
- * Assert the card element tree for a shared case. Used by Astro and
- * Marko story `play` functions and by the parity test.
- */
+export function assertCardPresentation(article: Element, options: CardPresentationOptions) {
+  for (const [modifier, expected] of [
+    ["background", options.variant === "background"],
+    ["compact", options.variant === "compact"],
+    ["glass", options.surface === "glass"],
+    ["seam", options.seam === true],
+  ] as const) {
+    if (article.classList.contains(`lx-card--${modifier}`) !== expected) {
+      throw new Error(`Unexpected ${modifier} modifier`);
+    }
+  }
+  const pattern = article.querySelector(":scope > svg.lx-card__pattern");
+  const expected = options.pattern === "seasonal" ? seasonOn() ?? "plain" : options.pattern;
+  if (!expected || expected === "none") {
+    if (pattern) throw new Error("Unexpected pattern");
+  } else if (pattern?.getAttribute("data-season") !== expected || pattern.getAttribute("aria-hidden") !== "true" || !pattern.querySelector("path")) {
+    throw new Error(`Missing decorative ${expected} pattern`);
+  }
+}
+
+/** Assert the DOM contract of a shared story case. */
 export function assertCardTree(root: ParentNode, name: keyof typeof cases) {
   const c = cases[name] as CardCase;
   const article = root.querySelector("article.lx-card");
   if (!article) throw new Error(`${name}: missing article.lx-card`);
-  if (article.classList.contains("lx-card--background") !== (c.variant === "background")) {
-    throw new Error(`${name}: background modifier`);
-  }
+  assertCardPresentation(article, c);
   if (c.headingId) {
     if (article.getAttribute("aria-labelledby") !== c.headingId) {
       throw new Error(`${name}: aria-labelledby`);
@@ -160,11 +209,9 @@ export function assertCardTree(root: ParentNode, name: keyof typeof cases) {
   if (!title || title.tagName !== h) throw new Error(`${name}: heading level`);
   if (c.headingId && title.id !== c.headingId) throw new Error(`${name}: heading id`);
   const link = title.querySelector("a.lx-card__link");
-  if (!link || link.getAttribute("href") !== c.href) throw new Error(`${name}: href`);
-  if (link.textContent?.trim() !== c.slots.title) throw new Error(`${name}: title text`);
-  if (c.linkLabel) {
-    if (link.getAttribute("aria-label") !== c.linkLabel) throw new Error(`${name}: linkLabel`);
-  }
+  if ((link?.getAttribute("href") ?? undefined) !== c.href) throw new Error(`${name}: href`);
+  if (title.textContent?.trim() !== c.slots.title) throw new Error(`${name}: title text`);
+  if (c.linkLabel && link?.getAttribute("aria-label") !== c.linkLabel) throw new Error(`${name}: linkLabel`);
 
   const price = body.querySelector(".lx-card__price");
   if (!price || price.textContent?.trim() !== c.slots.price) throw new Error(`${name}: price`);
@@ -190,7 +237,13 @@ export function assertCardTree(root: ParentNode, name: keyof typeof cases) {
     throw new Error(`${name}: unexpected action`);
   }
 
-  if (article.querySelectorAll("a.lx-card__link").length !== 1) {
+  const extra = article.querySelector(":scope > .lx-card__extra");
+  if (Boolean(extra) !== Boolean(c.slots.extra)) throw new Error(`${name}: extra content`);
+  if (extra && (extra.previousElementSibling !== (action ?? body) || !extra.querySelector('a[href="#submit"]'))) {
+    throw new Error(`${name}: expected extra content below the head with a usable link`);
+  }
+
+  if (article.querySelectorAll("a.lx-card__link").length !== Number(Boolean(c.href))) {
     throw new Error(`${name}: expected exactly one stretched link`);
   }
   if (name === "WithAction") {
