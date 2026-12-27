@@ -1,10 +1,19 @@
 import type { Meta, StoryObj } from "@storybook/marko";
-import { userEvent } from "vitest/browser";
-import RefetchDemo from "../../../stories-marko/price-distribution-graph-refetch-demo.marko";
+import RefetchDemo from "./refetch-demo.stories.marko";
 
 type Ctx = { canvasElement: HTMLElement };
 
 const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+
+// An arrow key on a range input, as Chromium does it: step within min..max, then fire input and change,
+// even if the tag then snaps the knob back. Plain DOM, so the play also runs in the published Storybook.
+const press = (input: HTMLInputElement, by: 1 | -1) => {
+  const next = Math.min(Number(input.max), Math.max(Number(input.min), Number(input.value) + by));
+  if (String(next) === input.value) return;
+  input.value = String(next);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+};
 
 /**
  * Another filter (make, model) refetches the histogram while the price range
@@ -27,8 +36,7 @@ export const SwapsBucketsWithTheSameCount: StoryObj = {
     };
 
     assert(JSON.stringify(calls()) === "[]", `no call before a knob moves: ${JSON.stringify(calls())}`);
-    minKnob().focus();
-    await userEvent.keyboard("{ArrowRight}");
+    press(minKnob(), 1);
     await frame();
     assert(JSON.stringify(calls()) === JSON.stringify([{ min: 10, max: 15 }]), `after moving min to 10: ${JSON.stringify(calls())}`);
 
@@ -38,12 +46,11 @@ export const SwapsBucketsWithTheSameCount: StoryObj = {
     assert(label("max") === "15", `max label after the swap: ${label("max")}`);
     assert(minKnob().value === "0", `min knob value after the swap: ${minKnob().value}`);
 
-    minKnob().focus();
-    await userEvent.keyboard("{ArrowLeft}");
+    press(minKnob(), -1);
     await frame();
     assert(label("min") === "0", `min label after ArrowLeft: ${label("min")}`);
     assert(label("max") === "15", `max label after ArrowLeft: ${label("max")}`);
-    await userEvent.keyboard("{ArrowRight}");
+    press(minKnob(), 1);
     await frame();
     for (const [i, call] of calls().entries()) {
       assert(call.min == null || call.max == null || call.min <= call.max, `call ${i} has min above max: ${JSON.stringify(call)}`);
