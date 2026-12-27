@@ -8,8 +8,8 @@
 
   Every position, lit bar and label is derived from the selection, so there is
   no DOM patching. A knob the user has moved is kept until the parent hands back
-  new `minValue` or `maxValue`, which discards it; with no parent updating them
-  it simply stays where it was dragged.
+  new `minValue`, `maxValue` or `priceRanges`, which discards it; with no parent
+  updating them it simply stays where it was dragged.
 
   Concise syntax, by repo convention. Its stylesheet is `style.css`, found by Marko.
 */
@@ -89,7 +89,7 @@ const/startMin=restrictKnob("min", start.minIdx, start.minIdx, start.maxIdx, las
 const/startMax=restrictKnob("max", start.maxIdx, startMin, start.maxIdx, lastIdx)
 
 <let/drag=(null as Drag | null)>
-const/baseKey=`${minValue}|${maxValue}|${boundaries.length}`
+const/baseKey=`${minValue}|${maxValue}|${boundaries.join(",")}`
 const/live=(drag && drag.base === baseKey ? drag : null)
 const/minIdx=live?.minIdx ?? startMin
 const/maxIdx=live?.maxIdx ?? startMax
