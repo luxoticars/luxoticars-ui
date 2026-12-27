@@ -1,0 +1,29 @@
+/*
+  Story-only: a parent that records every onChange in `data-calls` and ignores
+  it, so the graph keeps the parent's price. "Swap buckets" replaces the
+  histogram with `swapTo`, as another filter refetching the counts does. Not shipped.
+*/
+import PriceDistributionGraph from "./index.marko"
+import type { PriceBucket } from "../../utils/price-range.js"
+
+export interface Input {
+  priceRanges: PriceBucket[]
+  swapTo?: PriceBucket[]
+  minValue?: number
+  maxValue?: number
+}
+
+static type SelectedRange = { min?: number; max?: number }
+
+<let/swapped=false>
+<let/calls=([] as SelectedRange[])>
+
+div.price-onchange-demo data-calls=JSON.stringify(calls)
+  if=input.swapTo
+    button.swap-buckets type="button" onClick() { swapped = true } -- Swap buckets
+  PriceDistributionGraph
+    ,priceRanges=(swapped && input.swapTo ? input.swapTo : input.priceRanges)
+    ,minValue=input.minValue
+    ,maxValue=input.maxValue
+    ,labels={ accessibilityText: "Price distribution", minKnobAccessibilityText: "Minimum price selection knob", maxKnobAccessibilityText: "Maximum price selection knob" }
+    ,onChange(range) { calls = [...calls, range] }
