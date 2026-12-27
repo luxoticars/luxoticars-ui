@@ -7,24 +7,54 @@ import {
 } from '../../../src/utils/price-range.js';
 
 /*
-  Keep this line identical to the baseKey line in
-  src/marko/lx-price-distribution-graph/index.marko. The guard below fails if
-  they drift, and the model evaluates this exact expression.
+  The model below copies these lines of src/marko/lx-price-distribution-graph/index.marko
+  (knobsOf: start and live drag, reportOf: reportRange, the move loop: move and the
+  sliders' handlers). The guard fails when any of them is no longer in the tag, so the
+  model cannot keep passing on code that changed. The model evaluates the baseKey line.
 */
 const PINNED_BASE_KEY_LINE = 'const/baseKey=`${minValue}|${maxValue}|${boundaries.join(",")}`';
+const PINNED_LINES = [
+  'const/boundaries=calculateBoundaries(buckets)',
+  'const/lastIdx=boundaries.length - 1',
+  'const/start=initialKnobs(boundaries, minValue, maxValue)',
+  'const/startMin=restrictKnob("min", start.minIdx, start.minIdx, start.maxIdx, lastIdx)',
+  'const/startMax=restrictKnob("max", start.maxIdx, startMin, start.maxIdx, lastIdx)',
+  PINNED_BASE_KEY_LINE,
+  'const/live=(drag && drag.base === baseKey ? drag : null)',
+  'const/minIdx=live?.minIdx ?? startMin',
+  'const/maxIdx=live?.maxIdx ?? startMax',
+  'const/minTouched=live?.minTouched ?? false',
+  'const/maxTouched=live?.maxTouched ?? false',
+  'const/minBoundary=boundaries[minIdx]',
+  'const/maxBoundary=boundaries[maxIdx]',
+  'const/reportRange=() => {',
+  'if (!live) return',
+  'const openEnd = maxBoundary === OPEN_END ? undefined : maxBoundary',
+  'onChange?.({ min: minTouched ? minBoundary : (minValue || minBoundary), max: maxTouched ? openEnd : (maxValue || openEnd) })',
+  'const idx = restrictKnob(type, raw, minIdx, maxIdx, lastIdx)',
+  'if (idx === (type === "min" ? minIdx : maxIdx)) return drag',
+  'base: baseKey,',
+  'minIdx: type === "min" ? idx : minIdx,',
+  'maxIdx: type === "max" ? idx : maxIdx,',
+  'minTouched: minTouched || type === "min",',
+  'maxTouched: maxTouched || type === "max",',
+  ',min=0',
+  ',max=lastIdx',
+  ',valueChange(value) { drag = move(drag, baseKey, "min", Number(value), minIdx, maxIdx, lastIdx, minTouched, maxTouched) }',
+  ',valueChange(value) { drag = move(drag, baseKey, "max", Number(value), minIdx, maxIdx, lastIdx, minTouched, maxTouched) }',
+  ',onChange=reportRange',
+];
 
-const tagSource = readFileSync(
-  new URL('../../../src/marko/lx-price-distribution-graph/index.marko', import.meta.url),
-  'utf8',
+const tagLines = new Set(
+  readFileSync(new URL('../../../src/marko/lx-price-distribution-graph/index.marko', import.meta.url), 'utf8')
+    .split('\n')
+    .map((line) => line.trim()),
 );
-const tagBaseKeyLine = tagSource
-  .split('\n')
-  .map((line) => line.trim())
-  .find((line) => line.startsWith('const/baseKey='));
-if (tagBaseKeyLine !== PINNED_BASE_KEY_LINE) {
+const missing = PINNED_LINES.filter((line) => !tagLines.has(line));
+if (missing.length) {
   throw new Error(
-    `baseKey drifted from the pinned line.\n  tag:    ${tagBaseKeyLine ?? '(missing)'}\n  pinned: ${PINNED_BASE_KEY_LINE}\n` +
-      'Update PINNED_BASE_KEY_LINE in .agents/skills/price-knobs/check.mjs, rerun the check and update its expected output.',
+    `The tag no longer has these lines the model copies:\n  ${missing.join('\n  ')}\n` +
+      'Update the model (knobsOf, reportOf, the move loop) and PINNED_LINES in .agents/skills/price-knobs/check.mjs to match the tag, rerun the check and update its expected output.',
   );
 }
 const baseKey = new Function(
@@ -234,12 +264,24 @@ for (let head = 0; head < tail; head++) {
   const orderError = knobOrderError(state);
   if (orderError) fail('knob-order property', statePath(state), null, `\n     ${orderError}`);
 
-  // A knob move only fires when the browser range value changes.
+  // An arrow key or drag sets the range input to raw, which fires valueChange (move) whenever raw
+  // differs from the knob; for an arrow key Chromium then fires change (reportRange) on the
+  // re-rendered state, even when move snapped the knob back to where it was.
   for (const side of ['min', 'max']) {
     const currentIdx = side === 'min' ? knobs.minIdx : knobs.maxIdx;
     for (let raw = 0; raw <= lastIdx; raw++) {
+      if (raw === currentIdx) continue;
       const idx = restrictKnob(side, raw, knobs.minIdx, knobs.maxIdx, lastIdx);
-      if (idx === currentIdx) continue;
+      if (idx === currentIdx) {
+        // move returns the drag unchanged; reportRange reports only while a drag is live.
+        if (!dragCode) continue;
+        const report = reportOf(state, knobs);
+        moveReports++;
+        if (report.max !== undefined && report.min > report.max) {
+          fail('range-order property', statePath(state), `push ${side} knob against the other (raw ${raw}), it snaps back; onChange ${rangeText(report)}`);
+        }
+        continue;
+      }
       const nextKnobs = side === 'min'
         ? { ...knobs, minIdx: idx, minTouched: true }
         : { ...knobs, maxIdx: idx, maxTouched: true };
