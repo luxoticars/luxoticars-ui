@@ -54,7 +54,7 @@ export default async function ({ page, root, step, shot, actions, until }) {
   await page.keyboard.press("ArrowRight");
   const params = await lastAction("price-range-change");
   assert.equal(params[0].paramValue, 100);
-  assert.ok(params[1].paramValue > 500, `max went up from 500, got ${params[1].paramValue}`);
+  assert.equal(params[1].paramValue, 600, "the next bucket edge above 500 in the fixture is 600");
   await until(async () => {
     assert.equal(Number(await maxKnob.inputValue()), before + 1);
     assert.equal(await max.inputValue(), String(params[1].paramValue));

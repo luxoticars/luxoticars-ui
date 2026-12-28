@@ -85,7 +85,7 @@ What counts as proof:
 node .agents/skills/verify/sb.mjs down          # or: down marko
 ```
 
-`down` sends SIGTERM to the process group that `up` started for each instance, recorded in `state.json`. It waits up to 10 s for the group to exit, then sends SIGKILL. It never kills by name. It removes `state.json` and `logs/` and keeps `evidence/`, then prints that folder's path. Run it after failed attempts too. Delete `/tmp/luxoticars-ui-verify/$VERIFY_RUN` yourself once the evidence is no longer needed.
+`down` sends SIGTERM to the process group that `up` started for each instance, recorded in `state/<sb>.json`. It first checks that the group leader is still that `storybook dev` on that port; a stale entry is dropped without signalling anything. It waits up to 10 s for the group to exit, then sends SIGKILL. It never kills by name. It removes `state/` and `logs/` and keeps `evidence/`, then prints that folder's path. Run it after failed attempts too. Delete `/tmp/luxoticars-ui-verify/$VERIFY_RUN` yourself once the evidence is no longer needed.
 
 ## Gotchas
 

@@ -12,11 +12,20 @@ const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const CONFIGS = { host: ".storybook", astro: ".storybook-astro", marko: ".storybook-marko" };
 const RUN = process.env.VERIFY_RUN || "local";
 const DIR = join(process.env.VERIFY_ROOT || "/tmp/luxoticars-ui-verify", RUN);
-const STATE = join(DIR, "state.json");
+// One file per Storybook, so concurrent `up`/`down` in one run never overwrite each other's entry.
+const STATE = join(DIR, "state");
 const EVIDENCE = join(DIR, "evidence");
 
-const readState = () => (existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : {});
-const writeState = (s) => (mkdirSync(DIR, { recursive: true }), writeFileSync(STATE, JSON.stringify(s, null, 2)));
+const readState = () => {
+  const state = {};
+  for (const f of existsSync(STATE) ? readdirSync(STATE) : []) {
+    // A concurrent `down` can remove a file between the listing and the read.
+    try { if (f.endsWith(".json")) state[f.slice(0, -5)] = JSON.parse(readFileSync(join(STATE, f), "utf8")); } catch {}
+  }
+  return state;
+};
+const saveInstance = (name, entry) => (mkdirSync(STATE, { recursive: true }), writeFileSync(join(STATE, `${name}.json`), JSON.stringify(entry, null, 2)));
+const dropInstance = (name) => rmSync(join(STATE, `${name}.json`), { force: true });
 const rev = () => execFileSync("git", ["-C", REPO, "rev-parse", "--short", "HEAD"]).toString().trim();
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 const die = (msg) => { console.error(msg); process.exit(1); };
@@ -44,7 +53,7 @@ async function waitReady(name, port, pid, log) {
 async function up(name) {
   sbOf(name);
   const state = readState();
-  if (state[name] && alive(state[name].pid)) return console.log(`${name} already up: http://127.0.0.1:${state[name].port} (pid ${state[name].pid})`);
+  if (state[name] && ours(state[name])) return console.log(`${name} already up: http://127.0.0.1:${state[name].port} (pid ${state[name].pid})`);
   const port = Number(process.env.VERIFY_PORT) || (await freePort());
   mkdirSync(join(DIR, "logs"), { recursive: true });
   const log = join(DIR, "logs", `${name}.log`);
@@ -53,7 +62,7 @@ async function up(name) {
     cwd: REPO, detached: true, stdio: ["ignore", out, out], env: { ...process.env, STORYBOOK_DISABLE_TELEMETRY: "1" },
   });
   child.unref();
-  writeState({ ...state, [name]: { pid: child.pid, port, rev: rev(), repo: REPO, log, started: new Date().toISOString() } });
+  saveInstance(name, { pid: child.pid, port, rev: rev(), repo: REPO, log, started: new Date().toISOString() });
   const stories = await waitReady(name, port, child.pid, log);
   await withStory(name, stories[0].id, async () => {}, { quiet: true }); // warm the first render
   console.log(`${name} ready: http://127.0.0.1:${port} (pid ${child.pid}, ${stories.length} stories, rev ${rev()})`);
@@ -212,21 +221,33 @@ async function drive(...args) {
   await withStory(name, id, fn, { width: Number(opt.width) || 1280, height: Number(opt.height) || 900, label: opt.label || "" });
 }
 
+// The group leader is still the `storybook dev` this run started on this port, not a reused pid.
+function ours(s) {
+  try {
+    const args = process.platform === "linux"
+      ? readFileSync(`/proc/${s.pid}/cmdline`, "utf8").split("\0").join(" ")
+      : execFileSync("ps", ["-o", "args=", "-p", String(s.pid)]).toString();
+    return args.includes("storybook") && args.includes(` -p ${s.port} `);
+  } catch { return false; }
+}
+
 async function down(name) {
-  const state = readState();
-  for (const n of name ? [sbOf(name)] : Object.keys(state)) {
-    const s = state[n];
+  for (const n of name ? [sbOf(name)] : Object.keys(readState())) {
+    const s = readState()[n];
     if (!s) continue;
-    // The Astro Storybooks take a few seconds to exit on SIGTERM; wait, then force the group.
-    const group = () => { try { process.kill(-s.pid, 0); return true; } catch { return false; } };
-    if (group()) { try { process.kill(-s.pid, "SIGTERM"); } catch {} }
-    for (let i = 0; i < 100 && group(); i++) await new Promise((r) => setTimeout(r, 100));
-    if (group()) { try { process.kill(-s.pid, "SIGKILL"); } catch {} }
-    delete state[n];
-    console.log(`stopped ${n} (process group ${s.pid})`);
+    if (!ours(s)) {
+      console.log(`${n}: pid ${s.pid} is no longer this run's storybook dev on port ${s.port}; dropped the entry, signalled nothing`);
+    } else {
+      // The Astro Storybooks take a few seconds to exit on SIGTERM; wait, then force the group.
+      const group = () => { try { process.kill(-s.pid, 0); return true; } catch { return false; } };
+      try { process.kill(-s.pid, "SIGTERM"); } catch {}
+      for (let i = 0; i < 100 && group(); i++) await new Promise((r) => setTimeout(r, 100));
+      if (group() && ours(s)) { try { process.kill(-s.pid, "SIGKILL"); } catch {} }
+      console.log(`stopped ${n} (process group ${s.pid})`);
+    }
+    dropInstance(n);
   }
-  writeState(state);
-  if (!Object.keys(state).length) { rmSync(join(DIR, "logs"), { recursive: true, force: true }); rmSync(STATE, { force: true }); }
+  if (!Object.keys(readState()).length) { rmSync(join(DIR, "logs"), { recursive: true, force: true }); rmSync(STATE, { recursive: true, force: true }); }
   console.log(`evidence kept: ${EVIDENCE}`);
 }
 
