@@ -246,8 +246,9 @@ async function down(name) {
       console.log(`stopped ${n} (process group ${s.pid})`);
     }
     dropInstance(n);
+    rmSync(join(DIR, "logs", `${n}.log`), { force: true });
   }
-  if (!Object.keys(readState()).length) { rmSync(join(DIR, "logs"), { recursive: true, force: true }); rmSync(STATE, { recursive: true, force: true }); }
+  // Only this instance's files go: a concurrent `up` in the same run may be writing its own.
   console.log(`evidence kept: ${EVIDENCE}`);
 }
 
