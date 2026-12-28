@@ -34,7 +34,7 @@ Never drive ports 6006, 6007 or 6008. Those belong to the user's own `npm run st
 node .agents/skills/verify/sb.mjs doctor
 ```
 
-Each instance in the run gets `OK` or `BAD` with reasons. The checks are: the process is alive, the port is owned by this run's process group, the server was started from this checkout, the checkout is at the same commit (a new commit after `up` is only reported), and `index.json` answers. Exit code 0 means every instance is worth driving. Run it first whenever anything looks off.
+Each instance in the run gets `OK` or `BAD` with reasons. The checks are: the process is alive, the port is owned by this run's process group (read with `lsof`, or from `/proc` on Linux without `lsof`; where neither exists, `doctor` says ownership was not checked), the server was started from this checkout, the checkout is at the same commit (a new commit after `up` is only reported), and `index.json` answers. Exit code 0 means every instance is worth driving. Run it first whenever anything looks off.
 
 ## Drive
 
@@ -57,6 +57,7 @@ Leave out the script to just capture the rendered story. A drive script default-
 - `actions()` returns and logs the Storybook actions fired since the last call. A story's callbacks are actions (argTypes `action: "…"`), so this is how you observe `onChange` and similar callbacks. A one-argument callback arrives as that argument, not wrapped in an array.
 - `until(async () => { assert… })` retries for 5 s. Marko and Astro update the DOM after the event that caused the change, so wait for state with `until` and do not read it once.
 - Any thrown error fails the drive (exit code 1). Locator calls time out after 10 s.
+- If the story's own play function fails, the drive fails before the script runs (`story error playFunctionThrewException: …` in the log). Storybook still ends that render as `finished`, so the helper listens for the failure on Storybook's channel.
 
 The maintained drives are in `.agents/skills/verify/drives/`. The feature map lists which story each one targets: [features/README.md](features/README.md).
 
