@@ -8,8 +8,8 @@
 
   Every position, lit bar and label is derived from the selection, so there is
   no DOM patching. A knob the user has moved is kept until the parent hands back
-  new `minValue` or `maxValue`, which discards it; with no parent updating them
-  it simply stays where it was dragged.
+  new `minValue`, `maxValue` or `priceRanges`, which discards it; with no parent
+  updating them it simply stays where it was dragged.
 
   Concise syntax, by repo convention. Its stylesheet is `style.css`, found by Marko.
 */
@@ -89,7 +89,7 @@ const/startMin=restrictKnob("min", start.minIdx, start.minIdx, start.maxIdx, las
 const/startMax=restrictKnob("max", start.maxIdx, startMin, start.maxIdx, lastIdx)
 
 <let/drag=(null as Drag | null)>
-const/baseKey=`${minValue}|${maxValue}|${boundaries.length}`
+const/baseKey=`${minValue}|${maxValue}|${boundaries.join(",")}`
 const/live=(drag && drag.base === baseKey ? drag : null)
 const/minIdx=live?.minIdx ?? startMin
 const/maxIdx=live?.maxIdx ?? startMax
@@ -115,13 +115,18 @@ const/spread=labelSpread(minDisplay, maxDisplay, minIdx, maxIdx, lastIdx, bucket
 const/trackStyle=`--min: ${(minIdx / lastIdx) * 100}%; --max: ${(maxIdx / lastIdx) * 100}%`
 
 // Reported when a knob is released. A knob not yet moved reports the value the parent gave.
+// Nothing is reported until a knob has moved since the parent last set the range: an arrow key
+// against the other knob still fires change, and the parent's own values can lie outside the edges.
 const/reportRange=() => {
+  if (!live) return
   const openEnd = maxBoundary === OPEN_END ? undefined : maxBoundary
   onChange?.({ min: minTouched ? minBoundary : (minValue || minBoundary), max: maxTouched ? openEnd : (maxValue || openEnd) })
 }
 
-static function move(drag: Drag | null, baseKey: string, type: "min" | "max", raw: number, minIdx: number, maxIdx: number, lastIdx: number, minTouched: boolean, maxTouched: boolean): Drag {
+static function move(drag: Drag | null, baseKey: string, type: "min" | "max", raw: number, minIdx: number, maxIdx: number, lastIdx: number, minTouched: boolean, maxTouched: boolean): Drag | null {
   const idx = restrictKnob(type, raw, minIdx, maxIdx, lastIdx)
+  // Pushed against the other knob, it snaps back: not a move, so the knob is not touched.
+  if (idx === (type === "min" ? minIdx : maxIdx)) return drag
   return {
     base: baseKey,
     minIdx: type === "min" ? idx : minIdx,
