@@ -57,6 +57,7 @@ Leave out the script to just capture the rendered story. A drive script default-
 - `actions()` returns and logs the Storybook actions fired since the last call. A story's callbacks are actions (argTypes `action: "…"`), so this is how you observe `onChange` and similar callbacks. A one-argument callback arrives as that argument, not wrapped in an array.
 - `until(async () => { assert… })` retries for 5 s. Marko and Astro update the DOM after the event that caused the change, so wait for state with `until` and do not read it once.
 - Any thrown error fails the drive (exit code 1). Locator calls time out after 10 s.
+- An uncaught page error (`pageerror` in the log) fails the drive, even when the script's assertions pass.
 - If the story's own play function fails, the drive fails before the script runs (`story error playFunctionThrewException: …` in the log). Storybook still ends that render as `finished`, so the helper listens for the failure on Storybook's channel.
 
 The maintained drives are in `.agents/skills/verify/drives/`. The feature map lists which story each one targets: [features/README.md](features/README.md).

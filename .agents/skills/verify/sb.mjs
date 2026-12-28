@@ -130,7 +130,8 @@ async function withStory(name, id, fn, { quiet = false, width = 1280, height = 9
     const page = await browser.newPage({ viewport: { width, height } });
     page.setDefaultTimeout(10_000);
     page.on("console", (m) => m.type() === "error" && note(`console.error: ${m.text()}`));
-    page.on("pageerror", (e) => note(`pageerror: ${e.message}`));
+    const pageErrors = [];
+    page.on("pageerror", (e) => { pageErrors.push(e.message); note(`pageerror: ${e.message}`); });
     // Storybook reports a failing play function on its channel, not in the render phase (that still
     // ends "finished"). Catch the channel as the preview creates it, before the play runs.
     await page.addInitScript(() => {
@@ -191,6 +192,8 @@ async function withStory(name, id, fn, { quiet = false, width = 1280, height = 9
     await fn({ page, root, step: (l) => note(`step: ${l}`), shot, actions, until, out });
     await actions();
     await shot("99-after");
+    // An uncaught error anywhere on the page (a timer, a handler the script never touched) fails the drive.
+    if (!quiet && pageErrors.length) throw new Error(`uncaught page error: ${pageErrors[0]}`);
   } catch (e) {
     failed = e;
     note(`FAIL: ${e.message.split("\n")[0]}`);
