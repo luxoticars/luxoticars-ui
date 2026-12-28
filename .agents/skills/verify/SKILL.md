@@ -24,7 +24,7 @@ export VERIFY_RUN=my-change            # names this run; separate runs get separ
 node .agents/skills/verify/sb.mjs up marko    # and/or: up astro, up host
 ```
 
-`up` prints `marko ready: http://127.0.0.1:<port> (pid …, <n> stories, rev …)` once `index.json` lists stories and a first story has rendered in Chromium. That takes about 5–10 s. Expect roughly 87 Marko, 127 Astro and 57 host stories. Each server is a `storybook dev` process in its own process group on a random free port (`VERIFY_PORT=<n>` fixes the port). Its log is `/tmp/luxoticars-ui-verify/$VERIFY_RUN/logs/<sb>.log`. Source edits hot-reload, so you can edit and drive again without restarting. Within one run each Storybook starts once: a second `up` of the same one refuses while the first is starting and prints `already up` after it.
+`up` prints `marko ready: http://127.0.0.1:<port> (pid …, <n> stories, rev …)` once `index.json` lists stories and a first story has rendered in Chromium. That takes about 5–10 s. Expect roughly 87 Marko, 127 Astro and 57 host stories. Each server is a `storybook dev` process in its own process group on a random free port (`VERIFY_PORT=<n>` fixes the port). Its log is `/tmp/luxoticars-ui-verify/<checkout>/$VERIFY_RUN/logs/<sb>.log`. Source edits hot-reload, so you can edit and drive again without restarting. `<checkout>` is the repo folder name plus a hash of its path (for example `luxoticars-ui-1a2b3c4d`), so worktrees never share servers or state. `up`, `down` and every `drive` print the full path. Within one run each Storybook starts once: a second `up` of the same one refuses while the first is starting and prints `already up` after it.
 
 Never drive ports 6006, 6007 or 6008. Those belong to the user's own `npm run storybook*` sessions. Only drive what `up` started in your `VERIFY_RUN`.
 
@@ -64,7 +64,7 @@ The maintained drives are in `.agents/skills/verify/drives/`. The feature map li
 
 ## Evidence
 
-Each drive writes `/tmp/luxoticars-ui-verify/$VERIFY_RUN/evidence/<sb>--<story-id>/<timestamp>[-label]/`:
+Each drive writes `/tmp/luxoticars-ui-verify/<checkout>/$VERIFY_RUN/evidence/<sb>--<story-id>/<timestamp>[-label]/`:
 
 - `00-before.png` / `.aria.yml`: the story as loaded.
 - `NN-*.png` / `.aria.yml`: the shots taken along the way.
@@ -85,7 +85,7 @@ What counts as proof:
 node .agents/skills/verify/sb.mjs down          # or: down marko
 ```
 
-`down` sends SIGTERM to the process group that `up` started for each instance, recorded in `state/<sb>.json`. It first checks that the group leader is still that `storybook dev` on that port; a stale entry is dropped without signalling anything. It waits up to 10 s for the group to exit, then sends SIGKILL. It never kills by name. It removes each stopped instance's `state/<sb>.json` and `logs/<sb>.log` (never the whole folders, which a concurrent `up` may be using) and keeps `evidence/`, then prints that folder's path. Run it after failed attempts too. Delete `/tmp/luxoticars-ui-verify/$VERIFY_RUN` yourself once the evidence is no longer needed.
+`down` sends SIGTERM to the process group that `up` started for each instance, recorded in `state/<sb>.json`. It first checks that the group leader is still that `storybook dev` (this checkout's `node_modules/.bin/storybook`) on that port; a stale entry is dropped without signalling anything. It waits up to 10 s for the group to exit, then sends SIGKILL. It never kills by name. It removes each stopped instance's `state/<sb>.json` and `logs/<sb>.log` (never the whole folders, which a concurrent `up` may be using) and keeps `evidence/`, then prints that folder's path. Run it after failed attempts too. Delete `/tmp/luxoticars-ui-verify/<checkout>/$VERIFY_RUN` yourself once the evidence is no longer needed.
 
 ## Gotchas
 

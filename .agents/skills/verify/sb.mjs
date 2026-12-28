@@ -4,6 +4,7 @@
 // Usage is in SKILL.md beside this file.
 import { spawn, execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, openSync, readFileSync, readdirSync, readlinkSync, writeFileSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { createServer } from "node:net";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -11,7 +12,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const CONFIGS = { host: ".storybook", astro: ".storybook-astro", marko: ".storybook-marko" };
 const RUN = process.env.VERIFY_RUN || "local";
-const DIR = join(process.env.VERIFY_ROOT || "/tmp/luxoticars-ui-verify", RUN);
+// Keyed by checkout too, so two worktrees using the same VERIFY_RUN never share or reuse each other's servers.
+const CHECKOUT = `${REPO.split("/").pop()}-${createHash("sha1").update(REPO).digest("hex").slice(0, 8)}`;
+const DIR = join(process.env.VERIFY_ROOT || "/tmp/luxoticars-ui-verify", CHECKOUT, RUN);
 // One file per Storybook, so concurrent `up`/`down` in one run never overwrite each other's entry.
 const STATE = join(DIR, "state");
 const EVIDENCE = join(DIR, "evidence");
@@ -64,11 +67,26 @@ function reserve(name) {
   } catch (e) {
     if (e.code !== "EEXIST") throw e;
   }
-  const s = readState()[name] ?? {};
-  if (s.pid && ours(s)) return false;
-  if (s.reserving && alive(s.reserving)) die(`Another \`up ${name}\` (pid ${s.reserving}) is starting it in run "${RUN}". Wait for it, then run doctor.`);
-  writeFileSync(file, JSON.stringify({ reserving: process.pid })); // left by a crashed `up` or a dead server
-  return true;
+  const live = (s) => {
+    if (s.pid && ours(s)) return true;
+    if (s.reserving && alive(s.reserving)) die(`Another \`up ${name}\` (pid ${s.reserving}) is starting it in run "${RUN}". Wait for it, then run doctor.`);
+    return false;
+  };
+  if (live(readState()[name] ?? {})) return false;
+  // The entry is stale (a crashed `up` or a dead server). Take it over under a lock directory, which
+  // only one process can create, and re-read it inside: a racing `up` may have claimed it meanwhile.
+  const lock = `${file}.lock`;
+  try { mkdirSync(lock); } catch (e) {
+    if (e.code === "EEXIST") die(`Another \`up ${name}\` is claiming it in run "${RUN}". If none is running, remove ${lock}.`);
+    throw e;
+  }
+  try {
+    if (live(readState()[name] ?? {})) return false;
+    writeFileSync(file, JSON.stringify({ reserving: process.pid }));
+    return true;
+  } finally {
+    rmSync(lock, { recursive: true, force: true });
+  }
 }
 
 async function up(name) {
@@ -251,7 +269,8 @@ function ours(s) {
     const args = process.platform === "linux"
       ? readFileSync(`/proc/${s.pid}/cmdline`, "utf8").split("\0").join(" ")
       : execFileSync("ps", ["-o", "args=", "-p", String(s.pid)]).toString();
-    return args.includes("storybook") && args.includes(` -p ${s.port} `);
+    // The binary path pins this checkout; the port pins this server.
+    return args.includes(join(REPO, "node_modules/.bin/storybook")) && args.includes(` -p ${s.port} `);
   } catch { return false; }
 }
 
