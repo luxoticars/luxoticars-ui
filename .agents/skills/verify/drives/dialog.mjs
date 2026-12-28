@@ -32,10 +32,10 @@ export default async function ({ page, root, step, shot, until }) {
   step("reopen and choose Delete: the dialog closes with Delete's value as its result");
   await trigger.click();
   const del = dialog.getByRole("button", { name: "Delete" });
-  const value = await del.getAttribute("value");
   const handle = await dialog.elementHandle();
   await del.click();
   await until(async () => assert.equal(await dialog.isVisible(), false));
-  assert.equal(await handle.evaluate((d) => d.returnValue), value ?? "");
-  step(`returnValue ${JSON.stringify(value)}`);
+  const result = await handle.evaluate((d) => d.returnValue);
+  step(`returnValue ${JSON.stringify(result)}`);
+  assert.equal(result, "delete", "the page learns the choice through returnValue");
 }

@@ -3,7 +3,7 @@
 // free ports, renders one story in Chromium, runs a drive script, and keeps the evidence.
 // Usage is in SKILL.md beside this file.
 import { spawn, execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, openSync, readFileSync, readdirSync, readlinkSync, writeFileSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -59,6 +59,38 @@ async function up(name) {
   console.log(`${name} ready: http://127.0.0.1:${port} (pid ${child.pid}, ${stories.length} stories, rev ${rev()})`);
 }
 
+// The pids listening on a TCP port: lsof where it exists, else Linux /proc (slim images ship no lsof).
+// null means neither is available, so ownership cannot be checked.
+function listeners(port) {
+  try {
+    return execFileSync("lsof", ["-nP", "-t", `-iTCP:${port}`, "-sTCP:LISTEN"]).toString().trim().split("\n").filter(Boolean).map(Number);
+  } catch (e) {
+    if (e.code !== "ENOENT") return []; // lsof ran and found no listener
+  }
+  if (process.platform !== "linux") return null;
+  const hex = port.toString(16).toUpperCase().padStart(4, "0");
+  const inodes = new Set();
+  for (const table of ["/proc/net/tcp", "/proc/net/tcp6"]) {
+    if (!existsSync(table)) continue;
+    for (const row of readFileSync(table, "utf8").trim().split("\n").slice(1)) {
+      const cols = row.trim().split(/\s+/);
+      if (cols[1].endsWith(`:${hex}`) && cols[3] === "0A") inodes.add(`socket:[${cols[9]}]`); // 0A = LISTEN
+    }
+  }
+  const pids = [];
+  for (const pid of readdirSync("/proc").filter((d) => /^\d+$/.test(d))) {
+    try { if (readdirSync(`/proc/${pid}/fd`).some((fd) => inodes.has(readlinkSync(`/proc/${pid}/fd/${fd}`)))) pids.push(Number(pid)); } catch {}
+  }
+  return pids;
+}
+
+function processGroup(pid) {
+  try {
+    if (process.platform === "linux") return Number(readFileSync(`/proc/${pid}/stat`, "utf8").split(") ").pop().split(" ")[2]);
+    return Number(execFileSync("ps", ["-o", "pgid=", "-p", String(pid)]).toString().trim());
+  } catch { return null; }
+}
+
 async function doctor() {
   const state = readState();
   const names = Object.keys(state);
@@ -68,16 +100,16 @@ async function doctor() {
     const s = state[name];
     const problems = [];
     if (!alive(s.pid)) problems.push(`pid ${s.pid} is not running`);
-    let owner = "";
-    try { owner = execFileSync("lsof", ["-nP", "-t", `-iTCP:${s.port}`, "-sTCP:LISTEN"]).toString().trim().split("\n"); } catch {}
-    const tree = (() => { try { return execFileSync("pgrep", ["-g", String(s.pid)]).toString().trim().split("\n"); } catch { return [String(s.pid)]; } })();
-    if (!owner.length || !owner.some((p) => tree.includes(p))) problems.push(`port ${s.port} is not owned by this run's process group (listeners: ${owner || "none"})`);
+    const owner = listeners(s.port);
+    const notes = [];
+    if (owner === null) notes.push(`port ownership not checked: no lsof and no /proc on ${process.platform}`);
+    else if (!owner.some((p) => processGroup(p) === s.pid)) problems.push(`port ${s.port} is not owned by this run's process group (listeners: ${owner.join(", ") || "none"})`);
     if (s.repo !== REPO) problems.push(`started from ${s.repo}, not ${REPO}`);
     if (s.rev !== rev()) problems.push(`started at ${s.rev}, checkout is now ${rev()} (source edits hot-reload; a new commit may need a restart)`);
     let count = 0;
     try { count = (await index(s.port)).length; } catch (e) { problems.push(`index.json: ${e.message}`); }
     ok &&= problems.length === 0;
-    console.log(`${problems.length ? "BAD " : "OK  "} ${name} http://127.0.0.1:${s.port} pid ${s.pid} ${count} stories${problems.map((p) => `\n     - ${p}`).join("")}`);
+    console.log(`${problems.length ? "BAD " : "OK  "} ${name} http://127.0.0.1:${s.port} pid ${s.pid} ${count} stories${[...problems, ...notes].map((p) => `\n     - ${p}`).join("")}`);
   }
   process.exit(ok ? 0 : 1);
 }
@@ -99,6 +131,21 @@ async function withStory(name, id, fn, { quiet = false, width = 1280, height = 9
     page.setDefaultTimeout(10_000);
     page.on("console", (m) => m.type() === "error" && note(`console.error: ${m.text()}`));
     page.on("pageerror", (e) => note(`pageerror: ${e.message}`));
+    // Storybook reports a failing play function on its channel, not in the render phase (that still
+    // ends "finished"). Catch the channel as the preview creates it, before the play runs.
+    await page.addInitScript(() => {
+      const failures = (window.__verifyStoryErrors = []);
+      let channel;
+      Object.defineProperty(window, "__STORYBOOK_ADDONS_CHANNEL__", {
+        configurable: true,
+        get: () => channel,
+        set: (value) => {
+          channel = value;
+          for (const event of ["playFunctionThrewException", "storyThrewException", "unhandledErrorsWhilePlaying", "storyErrored"])
+            value.on(event, (e) => failures.push(`${event}: ${e?.message ?? e?.description ?? JSON.stringify(e)}`));
+        },
+      });
+    });
     const url = `http://127.0.0.1:${port}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`;
     note(`open ${url} at ${width}x${height}`);
     await page.goto(url);
@@ -110,6 +157,11 @@ async function withStory(name, id, fn, { quiet = false, width = 1280, height = 9
       return r && ["finished", "completed", "errored", "aborted"].includes(r.phase) && { phase: r.phase, play: !!r.story?.playFunction };
     }, null, { timeout: 60_000 }).then((h) => h.jsonValue());
     note(`story render ${render.phase}${render.play ? " (its play function ran first; the page starts in its end state)" : ""}`);
+    // A story whose own play function failed is broken before the drive starts; never report it as a pass.
+    const storyErrors = await page.evaluate(() => window.__verifyStoryErrors);
+    for (const e of storyErrors) note(`story error ${e}`);
+    if (!quiet && (storyErrors.length || !["finished", "completed"].includes(render.phase)))
+      throw new Error(`the story itself failed before the drive (render ${render.phase}${storyErrors.length ? `, ${storyErrors[0]}` : ""})`);
     // Storybook actions (argTypes `action: ...`) are how a story reports its callbacks; record each one.
     await page.evaluate(() => {
       window.__verifyActions = [];
