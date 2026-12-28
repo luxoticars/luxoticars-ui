@@ -1,0 +1,181 @@
+#!/usr/bin/env node
+// Drives this repo's Storybooks the way a reader of the stories would: starts dev servers on
+// free ports, renders one story in Chromium, runs a drive script, and keeps the evidence.
+// Usage is in SKILL.md beside this file.
+import { spawn, execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { createServer } from "node:net";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const CONFIGS = { host: ".storybook", astro: ".storybook-astro", marko: ".storybook-marko" };
+const RUN = process.env.VERIFY_RUN || "local";
+const DIR = join(process.env.VERIFY_ROOT || "/tmp/luxoticars-ui-verify", RUN);
+const STATE = join(DIR, "state.json");
+const EVIDENCE = join(DIR, "evidence");
+
+const readState = () => (existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : {});
+const writeState = (s) => (mkdirSync(DIR, { recursive: true }), writeFileSync(STATE, JSON.stringify(s, null, 2)));
+const rev = () => execFileSync("git", ["-C", REPO, "rev-parse", "--short", "HEAD"]).toString().trim();
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+const die = (msg) => { console.error(msg); process.exit(1); };
+const sbOf = (name) => (CONFIGS[name] ? name : die(`Unknown Storybook "${name}". Use one of: ${Object.keys(CONFIGS).join(", ")}`));
+const instance = (name) => readState()[sbOf(name)] || die(`No ${name} instance in run "${RUN}". Run: node .agents/skills/verify/sb.mjs up ${name}`);
+const freePort = () => new Promise((ok) => { const s = createServer().listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => ok(p)); }); });
+
+async function index(port) {
+  const res = await fetch(`http://127.0.0.1:${port}/index.json`);
+  if (!res.ok) throw new Error(`index.json ${res.status}`);
+  return Object.values((await res.json()).entries).filter((e) => e.type === "story");
+}
+
+// Ready means a story renders, not just that the port answers: the first iframe load compiles the stories.
+async function waitReady(name, port, pid, log) {
+  const deadline = Date.now() + 180_000;
+  while (Date.now() < deadline) {
+    if (!alive(pid)) die(`${name} Storybook exited during startup. Log: ${log}`);
+    try { const stories = await index(port); if (stories.length) return stories; } catch {}
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  die(`${name} Storybook not ready after 180s. Log: ${log}`);
+}
+
+async function up(name) {
+  sbOf(name);
+  const state = readState();
+  if (state[name] && alive(state[name].pid)) return console.log(`${name} already up: http://127.0.0.1:${state[name].port} (pid ${state[name].pid})`);
+  const port = Number(process.env.VERIFY_PORT) || (await freePort());
+  mkdirSync(join(DIR, "logs"), { recursive: true });
+  const log = join(DIR, "logs", `${name}.log`);
+  const out = openSync(log, "a");
+  const child = spawn(join(REPO, "node_modules/.bin/storybook"), ["dev", "-p", String(port), "-c", CONFIGS[name], "--ci", "--no-open", "--host", "127.0.0.1"], {
+    cwd: REPO, detached: true, stdio: ["ignore", out, out], env: { ...process.env, STORYBOOK_DISABLE_TELEMETRY: "1" },
+  });
+  child.unref();
+  writeState({ ...state, [name]: { pid: child.pid, port, rev: rev(), repo: REPO, log, started: new Date().toISOString() } });
+  const stories = await waitReady(name, port, child.pid, log);
+  await withStory(name, stories[0].id, async () => {}, { quiet: true }); // warm the first render
+  console.log(`${name} ready: http://127.0.0.1:${port} (pid ${child.pid}, ${stories.length} stories, rev ${rev()})`);
+}
+
+async function doctor() {
+  const state = readState();
+  const names = Object.keys(state);
+  if (!names.length) die(`No instances in run "${RUN}" (${STATE}). Nothing to drive.`);
+  let ok = true;
+  for (const name of names) {
+    const s = state[name];
+    const problems = [];
+    if (!alive(s.pid)) problems.push(`pid ${s.pid} is not running`);
+    let owner = "";
+    try { owner = execFileSync("lsof", ["-nP", "-t", `-iTCP:${s.port}`, "-sTCP:LISTEN"]).toString().trim().split("\n"); } catch {}
+    const tree = (() => { try { return execFileSync("pgrep", ["-g", String(s.pid)]).toString().trim().split("\n"); } catch { return [String(s.pid)]; } })();
+    if (!owner.length || !owner.some((p) => tree.includes(p))) problems.push(`port ${s.port} is not owned by this run's process group (listeners: ${owner || "none"})`);
+    if (s.repo !== REPO) problems.push(`started from ${s.repo}, not ${REPO}`);
+    if (s.rev !== rev()) problems.push(`started at ${s.rev}, checkout is now ${rev()} (source edits hot-reload; a new commit may need a restart)`);
+    let count = 0;
+    try { count = (await index(s.port)).length; } catch (e) { problems.push(`index.json: ${e.message}`); }
+    ok &&= problems.length === 0;
+    console.log(`${problems.length ? "BAD " : "OK  "} ${name} http://127.0.0.1:${s.port} pid ${s.pid} ${count} stories${problems.map((p) => `\n     - ${p}`).join("")}`);
+  }
+  process.exit(ok ? 0 : 1);
+}
+
+async function ids(name, grep = "") {
+  for (const e of await index(instance(name).port)) if (`${e.id} ${e.title} ${e.name}`.toLowerCase().includes(grep.toLowerCase())) console.log(`${e.id}\t${e.title} / ${e.name}`);
+}
+
+async function withStory(name, id, fn, { quiet = false, width = 1280, height = 900, label = "" } = {}) {
+  const { port } = instance(name);
+  const { chromium } = await import("playwright");
+  const browser = await chromium.launch();
+  const out = join(EVIDENCE, `${name}--${id}`, `${new Date().toISOString().replace(/[:.]/g, "-")}${label ? `-${label}` : ""}`);
+  const lines = [];
+  const note = (l) => { lines.push(`${new Date().toISOString()} ${l}`); if (!quiet) console.log(l); };
+  let failed = null;
+  try {
+    const page = await browser.newPage({ viewport: { width, height } });
+    page.setDefaultTimeout(10_000);
+    page.on("console", (m) => m.type() === "error" && note(`console.error: ${m.text()}`));
+    page.on("pageerror", (e) => note(`pageerror: ${e.message}`));
+    const url = `http://127.0.0.1:${port}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`;
+    note(`open ${url} at ${width}x${height}`);
+    await page.goto(url);
+    const root = page.locator("#storybook-root");
+    await root.locator(":scope > *").first().waitFor({ timeout: 60_000 });
+    // The story's own play function runs on load and can open menus or type into fields. Start after it.
+    const render = await page.waitForFunction(() => {
+      const r = window.__STORYBOOK_PREVIEW__?.currentRender;
+      return r && ["finished", "completed", "errored", "aborted"].includes(r.phase) && { phase: r.phase, play: !!r.story?.playFunction };
+    }, null, { timeout: 60_000 }).then((h) => h.jsonValue());
+    note(`story render ${render.phase}${render.play ? " (its play function ran first; the page starts in its end state)" : ""}`);
+    // Storybook actions (argTypes `action: ...`) are how a story reports its callbacks; record each one.
+    await page.evaluate(() => {
+      window.__verifyActions = [];
+      window.__STORYBOOK_ADDONS_CHANNEL__?.on("storybook/actions/action-event", (e) => window.__verifyActions.push({ name: e.data.name, args: e.data.args }));
+    });
+    const actions = async () => {
+      const list = await page.evaluate(() => window.__verifyActions.splice(0));
+      for (const a of list) note(`action ${a.name} ${JSON.stringify(a.args)}`);
+      return list;
+    };
+    if (!quiet) mkdirSync(out, { recursive: true });
+    const shot = async (tag) => {
+      if (quiet) return;
+      await page.screenshot({ path: join(out, `${tag}.png`), fullPage: true });
+      writeFileSync(join(out, `${tag}.aria.yml`), await root.ariaSnapshot());
+      note(`evidence ${tag}.png ${tag}.aria.yml`);
+    };
+    await shot("00-before");
+    // Marko and Astro islands re-render after the event that caused it; poll for the state, never read it once.
+    const until = async (check, timeout = 5000) => {
+      const end = Date.now() + timeout;
+      for (;;) {
+        try { return await check(); } catch (e) { if (Date.now() > end) throw e; }
+        await page.waitForTimeout(50);
+      }
+    };
+    await fn({ page, root, step: (l) => note(`step: ${l}`), shot, actions, until, out });
+    await actions();
+    await shot("99-after");
+  } catch (e) {
+    failed = e;
+    note(`FAIL: ${e.message.split("\n")[0]}`);
+  } finally {
+    await browser.close();
+    if (!quiet) { mkdirSync(out, { recursive: true }); writeFileSync(join(out, "log.txt"), `${lines.join("\n")}\nresult: ${failed ? "FAIL" : "PASS"}\n`); console.log(`${failed ? "FAIL" : "PASS"} evidence: ${out}`); }
+  }
+  if (failed) { if (!quiet) console.error(failed.stack); process.exit(1); }
+}
+
+async function drive(...args) {
+  const [name, id, script] = args.filter((a) => !a.startsWith("--"));
+  if (!id) die("usage: sb.mjs drive <sb> <story-id> [script.mjs] [--width=N --height=N --label=x]");
+  const opt = Object.fromEntries(args.filter((a) => a.startsWith("--")).map((f) => f.slice(2).split("=")));
+  const fn = script ? (await import(pathToFileURL(resolve(script)).href)).default : async () => {};
+  await withStory(name, id, fn, { width: Number(opt.width) || 1280, height: Number(opt.height) || 900, label: opt.label || "" });
+}
+
+async function down(name) {
+  const state = readState();
+  for (const n of name ? [sbOf(name)] : Object.keys(state)) {
+    const s = state[n];
+    if (!s) continue;
+    // The Astro Storybooks take a few seconds to exit on SIGTERM; wait, then force the group.
+    const group = () => { try { process.kill(-s.pid, 0); return true; } catch { return false; } };
+    if (group()) { try { process.kill(-s.pid, "SIGTERM"); } catch {} }
+    for (let i = 0; i < 100 && group(); i++) await new Promise((r) => setTimeout(r, 100));
+    if (group()) { try { process.kill(-s.pid, "SIGKILL"); } catch {} }
+    delete state[n];
+    console.log(`stopped ${n} (process group ${s.pid})`);
+  }
+  writeState(state);
+  if (!Object.keys(state).length) { rmSync(join(DIR, "logs"), { recursive: true, force: true }); rmSync(STATE, { force: true }); }
+  console.log(`evidence kept: ${EVIDENCE}`);
+}
+
+const [cmd, ...args] = process.argv.slice(2);
+const verbs = { up, doctor, ids, drive, down };
+if (!verbs[cmd]) die("usage: sb.mjs up <host|astro|marko> | doctor | ids <sb> [grep] | drive <sb> <story-id> [script.mjs] [--width=N --height=N --label=x] | down [sb]");
+await verbs[cmd](...args);
