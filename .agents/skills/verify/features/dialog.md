@@ -21,7 +21,7 @@ Preconditions:
 - `up astro` and/or `up host` is ready and `doctor` is `OK`.
 - Astro story `components-dialog--confirm` or host story `html-createdialog--confirm`. Neither has a play function.
 
-- **Confirm flow.** Run `node .agents/skills/verify/sb.mjs drive astro components-dialog--confirm .agents/skills/verify/drives/dialog.mjs` and the same with `host html-createdialog--confirm`. The drive clicks "Delete listing". The alertdialog "Delete this listing?" appears with focus on "Cancel". Four Tabs stay inside the dialog or the browser's own UI. Escape hides it and focus returns to "Delete listing". After reopening, "Delete" closes it with `returnValue` `"delete"`.
+- **Confirm flow.** Run `node .agents/skills/verify/sb.mjs drive astro components-dialog--confirm .agents/skills/verify/drives/dialog.mjs` and the same with `host html-createdialog--confirm`. The drive clicks "Delete listing". The alertdialog "Delete this listing?" appears with focus on "Cancel". Four Tabs stay inside the dialog or the browser's own UI. Escape hides it and focus returns to "Delete listing". After reopening, "Delete" closes it, focus returns to "Delete listing", and `returnValue` is `"delete"`.
 - **Layout variants.** For each variant, run `drive astro components-dialog--<variant>` without a script. Click its trigger in a small drive if needed, and compare the screenshots at `--width=390` and `--width=1280`.
 - **Proof.** Use `01-open` and `log.txt` (the step `returnValue "delete"`).
 
