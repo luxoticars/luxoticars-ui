@@ -30,7 +30,10 @@ const rev = () => execFileSync("git", ["-C", REPO, "rev-parse", "--short", "HEAD
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 const die = (msg) => { console.error(msg); process.exit(1); };
 const sbOf = (name) => (CONFIGS[name] ? name : die(`Unknown Storybook "${name}". Use one of: ${Object.keys(CONFIGS).join(", ")}`));
-const instance = (name) => readState()[sbOf(name)] || die(`No ${name} instance in run "${RUN}". Run: node .agents/skills/verify/sb.mjs up ${name}`);
+const instance = (name) => {
+  const s = readState()[sbOf(name)] || die(`No ${name} instance in run "${RUN}". Run: node .agents/skills/verify/sb.mjs up ${name}`);
+  return s.pid ? s : die(`${name} is still starting in run "${RUN}" (\`up\` pid ${s.reserving}).`);
+};
 const freePort = () => new Promise((ok) => { const s = createServer().listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => ok(p)); }); });
 
 async function index(port) {
@@ -50,10 +53,30 @@ async function waitReady(name, port, pid, log) {
   die(`${name} Storybook not ready after 180s. Log: ${log}`);
 }
 
+// Claim the name before spawning: the state file is created exclusively, so of two `up <sb>` in one
+// run only one starts a server. Returns false when this run already has a live one.
+function reserve(name) {
+  mkdirSync(STATE, { recursive: true });
+  const file = join(STATE, `${name}.json`);
+  try {
+    writeFileSync(file, JSON.stringify({ reserving: process.pid }), { flag: "wx" });
+    return true;
+  } catch (e) {
+    if (e.code !== "EEXIST") throw e;
+  }
+  const s = readState()[name] ?? {};
+  if (s.pid && ours(s)) return false;
+  if (s.reserving && alive(s.reserving)) die(`Another \`up ${name}\` (pid ${s.reserving}) is starting it in run "${RUN}". Wait for it, then run doctor.`);
+  writeFileSync(file, JSON.stringify({ reserving: process.pid })); // left by a crashed `up` or a dead server
+  return true;
+}
+
 async function up(name) {
   sbOf(name);
-  const state = readState();
-  if (state[name] && ours(state[name])) return console.log(`${name} already up: http://127.0.0.1:${state[name].port} (pid ${state[name].pid})`);
+  if (!reserve(name)) {
+    const s = readState()[name];
+    return console.log(`${name} already up: http://127.0.0.1:${s.port} (pid ${s.pid})`);
+  }
   const port = Number(process.env.VERIFY_PORT) || (await freePort());
   mkdirSync(join(DIR, "logs"), { recursive: true });
   const log = join(DIR, "logs", `${name}.log`);
@@ -107,6 +130,7 @@ async function doctor() {
   let ok = true;
   for (const name of names) {
     const s = state[name];
+    if (!s.pid) { console.log(`...  ${name} is still starting (\`up\` pid ${s.reserving})`); ok = false; continue; }
     const problems = [];
     if (!alive(s.pid)) problems.push(`pid ${s.pid} is not running`);
     const owner = listeners(s.port);
@@ -235,6 +259,11 @@ async function down(name) {
   for (const n of name ? [sbOf(name)] : Object.keys(readState())) {
     const s = readState()[n];
     if (!s) continue;
+    if (!s.pid) { // only reserved: an `up` that is still starting, or one that crashed before spawning
+      if (!alive(s.reserving)) dropInstance(n);
+      else console.log(`${n}: an \`up\` (pid ${s.reserving}) is still starting it; run down again once it is ready`);
+      continue;
+    }
     if (!ours(s)) {
       console.log(`${n}: pid ${s.pid} is no longer this run's storybook dev on port ${s.port}; dropped the entry, signalled nothing`);
     } else {

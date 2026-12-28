@@ -24,7 +24,7 @@ export VERIFY_RUN=my-change            # names this run; separate runs get separ
 node .agents/skills/verify/sb.mjs up marko    # and/or: up astro, up host
 ```
 
-`up` prints `marko ready: http://127.0.0.1:<port> (pid …, <n> stories, rev …)` once `index.json` lists stories and a first story has rendered in Chromium. That takes about 5–10 s. Expect roughly 87 Marko, 127 Astro and 57 host stories. Each server is a `storybook dev` process in its own process group on a random free port (`VERIFY_PORT=<n>` fixes the port). Its log is `/tmp/luxoticars-ui-verify/$VERIFY_RUN/logs/<sb>.log`. Source edits hot-reload, so you can edit and drive again without restarting.
+`up` prints `marko ready: http://127.0.0.1:<port> (pid …, <n> stories, rev …)` once `index.json` lists stories and a first story has rendered in Chromium. That takes about 5–10 s. Expect roughly 87 Marko, 127 Astro and 57 host stories. Each server is a `storybook dev` process in its own process group on a random free port (`VERIFY_PORT=<n>` fixes the port). Its log is `/tmp/luxoticars-ui-verify/$VERIFY_RUN/logs/<sb>.log`. Source edits hot-reload, so you can edit and drive again without restarting. Within one run each Storybook starts once: a second `up` of the same one refuses while the first is starting and prints `already up` after it.
 
 Never drive ports 6006, 6007 or 6008. Those belong to the user's own `npm run storybook*` sessions. Only drive what `up` started in your `VERIFY_RUN`.
 
