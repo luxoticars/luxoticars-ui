@@ -232,7 +232,8 @@
 .lx-card--loading .lx-card__kicker { --_bone: 40%; letter-spacing: 0; }
 
 .lx-card--loading :is(.lx-card__media, .lx-card__bone) {
-  animation: lx-card-loading 1.6s ease-in-out infinite alternate;
+  /* Stops after 4.8s: WCAG 2.2.2 wants a way to pause anything longer than 5s. */
+  animation: lx-card-loading 1.2s ease-in-out 4 alternate;
 }
 
 @keyframes lx-card-loading {
@@ -311,8 +312,21 @@
   border: 0;
 }
 
+/* Above the fade, which would wash its text out, and clear of the card's text. */
 .lx-card--background .lx-card__no-photo {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
   justify-self: end;
+  max-width: calc(40% - 0.5rem);
+  margin-inline-end: 0.5rem;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+/* The fade lets a little of a dark photo through: 4.5:1 needs a darker grey here. */
+.lx-card--background .lx-card__kicker {
+  color: color-mix(in oklab, var(--_text) 72%, transparent);
 }
 
 /* Keep controls and extra content usable over the stretched title link. */

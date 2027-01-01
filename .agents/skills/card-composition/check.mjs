@@ -95,6 +95,52 @@ try {
       }
     }
   }
+
+  // Text contrast, WCAG 2.2 AA (1.4.3). axe skips text over photos and gradients, so measure pixels:
+  // one shot without the text, one with each text box filled in its text's colour.
+  const text = '.lx-card__badge, .lx-card__kicker, .lx-card__title, .lx-card__price, .lx-card__meta, .lx-card__location span, .lx-card__no-photo';
+  const fill = color => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480"><rect width="640" height="480" fill="${color}"/></svg>`)}`;
+  const looks = ['default', 'background', 'compact'].flatMap(variant => ['default', 'glass'].flatMap(surface => ['black', 'white', undefined].map(photo => ({ variant, surface, photo }))));
+  await page.setViewportSize({ width: 1300, height: 900 });
+  for (const theme of ['light', 'dark']) {
+    await page.setContent(`<!doctype html><html data-theme="${theme}"><div style="display:grid;gap:1rem;grid-template-columns:repeat(4,1fr)">${looks.map(({ photo, ...look }) => createCard({ listing, ...look, imageSrc: photo && fill(photo) })).join('')}</div>`);
+    for (const file of ['tokens', 'card']) await page.addStyleTag({ path: `src/styles/${file}.css` });
+    await page.addStyleTag({ content: `:is(${text}), :is(${text}) * { -webkit-text-fill-color: transparent !important; }` });
+    const without = (await page.screenshot({ fullPage: true })).toString('base64');
+    await page.evaluate(text => document.querySelectorAll(text).forEach(element => {
+      element.style.background = getComputedStyle(element).color;
+      element.style.boxShadow = 'none';
+    }), text);
+    const filled = (await page.screenshot({ fullPage: true })).toString('base64');
+    const results = await page.evaluate(async ({ text, shots }) => {
+      const [back, front] = await Promise.all(shots.map(async shot => {
+        const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${shot}`)).blob());
+        const context = new OffscreenCanvas(image.width, image.height).getContext('2d');
+        context.drawImage(image, 0, 0);
+        return context.getImageData(0, 0, image.width, image.height);
+      }));
+      const luminance = (data, i) => [0.2126, 0.7152, 0.0722].reduce((sum, weight, channel) => {
+        const value = data[i + channel] / 255;
+        return sum + weight * (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+      }, 0);
+      return [...document.querySelectorAll(text)].map(element => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const { left, right, top, bottom } = range.getBoundingClientRect();
+        let worst = 21;
+        for (let y = Math.ceil(top + scrollY) + 2; y < bottom + scrollY - 2; y += 2) {
+          for (let x = Math.ceil(left) + 1; x < right - 1; x += 2) {
+            const i = (y * back.width + x) * 4;
+            const [dark, light] = [luminance(back.data, i), luminance(front.data, i)].sort((a, b) => a - b);
+            worst = Math.min(worst, (light + 0.05) / (dark + 0.05));
+          }
+        }
+        return { card: [...document.querySelectorAll('article')].indexOf(element.closest('article')), name: element.className || 'location', worst };
+      });
+    }, { text, shots: [without, filled] });
+    for (const { card, name, worst } of results) assert.ok(worst >= 4.5, `${JSON.stringify({ theme, ...looks[card] })} ${name} contrast is ${worst.toFixed(2)}:1, below 4.5:1`);
+    console.log(`Text contrast passed in the ${theme} theme, lowest ${Math.min(...results.map(({ worst }) => worst)).toFixed(2)}:1.`);
+  }
   console.log('Rental badge and loading card passed in three layouts, at four widths and two text sizes.');
   console.log(`${cases.length} card combinations passed at four widths in both themes.`);
 } finally {
