@@ -174,9 +174,32 @@
 }
 
 /* No photo above the text here: the badge is the first line instead. */
-:is(.lx-card--background, .lx-card--compact, .lx-card:not(:has(> .lx-card__media))) .lx-card__badge {
+:is(.lx-card--background, .lx-card--compact) .lx-card__badge {
   position: static;
   align-self: start;
+}
+
+/* Nothing to float over without a photo, so the badge becomes a tab joined to
+   the card's corner. The card's own rounding clips its outer corner. */
+:is(.lx-card:has(.lx-card__no-photo), .lx-card:not(:has(> .lx-card__media))) .lx-card__badge {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  padding: 0.25rem 0.875rem 0.25rem 0.75rem;
+  border-radius: 0;
+  border-end-end-radius: 0.75rem;
+  background: color-mix(in oklab, var(--_accent) 16%, var(--_base));
+  box-shadow: none;
+  white-space: nowrap;
+}
+
+/* Where the text starts at the same corner, keep a row for the tab. */
+.lx-card:not(.lx-card--compact):has(.lx-card__badge):is(:not(:has(> .lx-card__media)), .lx-card--background:has(.lx-card__no-photo)) .lx-card__body {
+  padding-block-start: 2.25rem;
+}
+
+.lx-card--compact:has(.lx-card__badge):is(:not(:has(> .lx-card__media)), :has(.lx-card__no-photo)) {
+  padding-block-start: 2.25rem;
 }
 
 /* Grey, not the compact tile's own accent: a loading card has no state yet. */

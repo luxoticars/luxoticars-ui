@@ -62,7 +62,7 @@ try {
           createCard({ listing, variant }).replace(/<div class="lx-card__media".*?<\/div>/s, ''),
         ].map(card => `<div>${card}</div>`).join('')}</div>`);
         for (const file of ['tokens', 'card']) await page.addStyleTag({ path: `src/styles/${file}.css` });
-        const { photos, overlaps, coveredWithoutMedia, loaded, loading } = await page.evaluate(() => {
+        const { photos, overlaps, coveredWithoutMedia, offEdge, loaded, loading } = await page.evaluate(() => {
           const box = element => element.getBoundingClientRect();
           const [rental, card, skeleton, noMedia] = [...document.querySelector('#grid').children].map(wrapper => wrapper.firstElementChild);
           const covered = element => {
@@ -76,11 +76,17 @@ try {
             photos: rental.querySelector('.lx-card__media') ? photo(rental) - photo(card) : 0,
             overlaps: covered(rental),
             coveredWithoutMedia: covered(noMedia),
+            // Without a photo the badge is a tab joined to the card's corner.
+            offEdge: [rental, noMedia].map(element => {
+              const badge = box(element.querySelector('.lx-card__badge'));
+              return Math.max(Math.abs(badge.top - box(element).top), Math.abs(badge.left - box(element).left));
+            }),
             loaded: box(card).height,
             loading: box(skeleton).height,
           };
         });
         const label = JSON.stringify({ variant, width, size });
+        assert.ok(offEdge.every(gap => gap <= 1), `${label} badge is ${offEdge}px from the card corner without a photo`);
         assert.deepEqual(coveredWithoutMedia, [], `${label} badge covers text on a card without a photo area`);
         if (!(width === 320 && size === '200%')) assert.deepEqual(overlaps, [], `${label} badge covers text`);
         if (size === '100%') assert.ok(Math.abs(photos) <= 1, `${label} photo area differs by ${photos}px without a photo`);
