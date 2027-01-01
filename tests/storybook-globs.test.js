@@ -112,6 +112,7 @@ test("the sidebar titles are the spec's", () => {
     "Components/Button",
     "Components/ButtonGallery",
     "Components/Card",
+    "Components/CardSkeleton",
     "Components/Dialog",
     "Components/Footer",
     "Components/Logo",

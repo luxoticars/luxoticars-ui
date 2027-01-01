@@ -5,7 +5,7 @@
   element-tree contract both renderers must satisfy.
 */
 
-import { cardKicker, cardLocation, cardMeta, cardPrice, cardTitle } from "../src/utils/card.js";
+import { cardBadge, cardKicker, cardLocation, cardMeta, cardPrice, cardTitle } from "../src/utils/card.js";
 import type { CardPresentationOptions } from "../src/utils/card-presentation.js";
 import { seasonOn, SEASONS } from "../src/utils/season.js";
 
@@ -24,6 +24,7 @@ export interface CardCase extends CardPresentationOptions {
   class?: string;
   slots: {
     media?: string;
+    badge?: string;
     kicker?: string;
     title: string;
     price: string;
@@ -48,6 +49,9 @@ export const listing = {
   location_state: "W.P. Kuala Lumpur",
 };
 
+/** A car for rent: the same listing, with a price per day. */
+export const rental = { ...listing, category: "CAR RENTAL", price: 500, price_unit: "day" };
+
 const photo = `<img class="lx-card__image" src="${imageSrc}" alt="" width="1606" height="1161" decoding="async"`;
 const slots = {
   media: `${photo} loading="lazy">`,
@@ -57,6 +61,8 @@ const slots = {
   meta: cardMeta(listing),
   location: `<span>${cardLocation(listing)}</span>`,
 };
+
+const rentalSlots = { ...slots, badge: cardBadge(rental) ?? "", price: cardPrice(rental) };
 
 export const cases = {
   Default: { href: "#card-ferrari-coupe", headingId: "card-ferrari-coupe", slots },
@@ -110,6 +116,14 @@ export const cases = {
   },
   DefaultGlass: { href: "#glass-ferrari", headingId: "glass-ferrari", surface: "glass", seam: true, pattern: "plain", slots },
   BackgroundSeasonal: { href: "#seasonal-ferrari", headingId: "seasonal-ferrari", variant: "background", surface: "glass", seam: true, pattern: "seasonal", slots },
+  Rental: { href: "#rental", headingId: "rental", slots: rentalSlots },
+  RentalNoPhoto: {
+    href: "#rental-nophoto",
+    headingId: "rental-nophoto",
+    slots: { ...rentalSlots, media: '<span class="lx-card__no-photo">Photo unavailable</span>' },
+  },
+  RentalBackground: { href: "#rental-background", headingId: "rental-background", variant: "background", slots: rentalSlots },
+  RentalCompact: { href: "#rental-compact", headingId: "rental-compact", variant: "compact", slots: rentalSlots },
 } satisfies Record<string, CardCase>;
 
 /** Consumer markup shown in Astro Show code (imports + slots), not a raw args object. */
@@ -128,6 +142,7 @@ export const cardSource = (name: keyof typeof cases) => {
   const level = c.headingLevel === 3 ? "\n  headingLevel={3}" : "";
   const id = c.headingId ? `\n  headingId="${c.headingId}"` : "";
   const media = c.slots.media ? `\n  <Fragment slot="media">${c.slots.media}</Fragment>` : "";
+  const badge = c.slots.badge ? `\n  <Fragment slot="badge">${c.slots.badge}</Fragment>` : "";
   const kicker = c.slots.kicker ? `\n  <Fragment slot="kicker">${c.slots.kicker}</Fragment>` : "";
   const meta = c.slots.meta ? `\n  <Fragment slot="meta">${c.slots.meta}</Fragment>` : "";
   const location = c.slots.location
@@ -137,7 +152,7 @@ export const cardSource = (name: keyof typeof cases) => {
   return `---
 import Card from "@luxoticars/ui/astro/ui/Card";
 ---
-<Card${props}${id}${level}>${media}${kicker}
+<Card${props}${id}${level}>${media}${badge}${kicker}
   <Fragment slot="title">${c.slots.title}</Fragment>
   <Fragment slot="price">${c.slots.price}</Fragment>${meta}${location}${action}${extra}
 </Card>`;
@@ -198,6 +213,10 @@ export function assertCardTree(root: ParentNode, name: keyof typeof cases) {
   const body = article.querySelector(":scope > .lx-card__body");
   if (!body) throw new Error(`${name}: missing body`);
 
+  const badge = body.querySelector(".lx-card__badge");
+  if ((badge?.textContent?.trim() ?? "") !== (c.slots.badge ?? "")) throw new Error(`${name}: badge`);
+  if (badge && badge !== body.firstElementChild) throw new Error(`${name}: badge must be read before the price`);
+
   const kicker = body.querySelector(".lx-card__kicker");
   if (c.slots.kicker) {
     if (!kicker || kicker.textContent?.trim() !== c.slots.kicker) throw new Error(`${name}: kicker`);
@@ -254,4 +273,14 @@ export function assertCardTree(root: ParentNode, name: keyof typeof cases) {
     if (article.querySelectorAll("a").length !== 1) throw new Error(`${name}: action must not add a second link`);
     if (!action?.querySelector("button")) throw new Error(`${name}: action button`);
   }
+}
+
+/** Assert the loading state: hidden from screen readers, nothing to focus, and as tall as the real card's lines. */
+export function assertCardSkeleton(root: ParentNode, options: CardPresentationOptions = {}) {
+  const card = root.querySelector(".lx-card--loading");
+  if (!card) throw new Error("Missing loading card");
+  assertCardPresentation(card, options);
+  if (card.getAttribute("aria-hidden") !== "true") throw new Error("A loading card must be aria-hidden");
+  if (card.textContent?.trim()) throw new Error("A loading card must have no text");
+  if (card.querySelector("a, button, [id]")) throw new Error("A loading card must have no links, buttons or ids");
 }

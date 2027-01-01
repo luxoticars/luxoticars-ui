@@ -20,6 +20,7 @@ const toArgs = (c: CardCase) => ({
   class: c.class,
   slots: {
     ...(c.slots.media ? { media: c.slots.media } : {}),
+    ...(c.slots.badge ? { badge: c.slots.badge } : {}),
     ...(c.slots.kicker ? { kicker: c.slots.kicker } : {}),
     title: c.slots.title,
     price: c.slots.price,
@@ -100,3 +101,9 @@ export const CompactGlass = cosmeticStory("CompactGlass");
 export const CompactPromo = cosmeticStory("CompactPromo");
 export const DefaultGlass = cosmeticStory("DefaultGlass");
 export const BackgroundSeasonal = cosmeticStory("BackgroundSeasonal");
+/** A car for rent. Put `cardBadge(listing)` in the `badge` slot. */
+export const Rental = cosmeticStory("Rental");
+export const RentalNoPhoto = cosmeticStory("RentalNoPhoto");
+/** With no photo above the text, the badge is the first line. */
+export const RentalBackground = cosmeticStory("RentalBackground");
+export const RentalCompact = cosmeticStory("RentalCompact");

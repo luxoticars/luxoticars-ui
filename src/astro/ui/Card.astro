@@ -59,6 +59,7 @@ if (headingLevel !== 2 && headingLevel !== 3) {
 const Heading = headingLevel === 3 ? "h3" : "h2";
 
 const mediaHtml = Astro.slots.has("media") ? await Astro.slots.render("media") : "";
+const badgeHtml = Astro.slots.has("badge") ? await Astro.slots.render("badge") : "";
 const kickerHtml = Astro.slots.has("kicker") ? await Astro.slots.render("kicker") : "";
 const metaHtml = Astro.slots.has("meta") ? await Astro.slots.render("meta") : "";
 const locationHtml = Astro.slots.has("location") ? await Astro.slots.render("location") : "";
@@ -92,6 +93,7 @@ const { className: cardClass, motif } = cardPresentation({ variant, surface, sea
     )
   }
   <div class="lx-card__body">
+    {textOf(badgeHtml) !== "" && <p class="lx-card__badge" set:html={badgeHtml} />}
     {hasKicker && <p class="lx-card__kicker" set:html={kickerHtml} />}
     <Heading class="lx-card__title" id={headingId}>
       {

@@ -1,0 +1,13 @@
+/*
+  The loading state of `<lx-card>`, and the twin of `astro/ui/CardSkeleton.astro`.
+  Hidden from screen readers, so set `aria-busy="true"` on the list that holds
+  it and say that it is loading in text.
+*/
+import { createCardSkeleton } from "../../html/card.js"
+import type { CardPresentationOptions } from "../../utils/card-presentation.js"
+import "../../styles/card.css"
+
+/** Use the same values as the cards that will replace it. */
+export interface Input extends Pick<CardPresentationOptions, "variant" | "surface" | "seam"> {}
+
+-- $!{createCardSkeleton(input)}

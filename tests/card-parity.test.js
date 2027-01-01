@@ -50,6 +50,7 @@ function dump(html) {
 function slotsToAstro(c) {
   const slots = { title: c.slots.title, price: c.slots.price };
   if (c.slots.media) slots.media = c.slots.media;
+  if (c.slots.badge) slots.badge = c.slots.badge;
   if (c.slots.kicker) slots.kicker = c.slots.kicker;
   if (c.slots.meta) slots.meta = c.slots.meta;
   if (c.slots.location) slots.location = c.slots.location;
@@ -125,6 +126,7 @@ test("Astro and Marko listing cards match for every shared case", async () => {
         linkLabel: c.linkLabel,
         class: c.class,
         media: c.slots.media ? htmlBody(c.slots.media) : undefined,
+        badge: c.slots.badge ? htmlBody(c.slots.badge) : undefined,
         kicker: c.slots.kicker ? htmlBody(c.slots.kicker) : undefined,
         title: htmlBody(c.slots.title),
         price: htmlBody(c.slots.price),

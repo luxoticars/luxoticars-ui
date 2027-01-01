@@ -4,7 +4,7 @@ export { createFooter } from "./footer.js";
 export type { FooterOptions } from "./footer.js";
 export { createLogo } from "./logo.js";
 export type { LogoOptions } from "./logo.js";
-export { createCard } from "./card.js";
+export { createCard, createCardSkeleton } from "./card.js";
 export type { CardOptions, CardFields } from "./card.js";
 export { createDialog, createDialogTrigger } from "./dialog.js";
 export type { DialogOptions, DialogTriggerOptions } from "./dialog.js";

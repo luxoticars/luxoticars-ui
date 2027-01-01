@@ -28,3 +28,11 @@ export interface CardOptions extends CardPresentationOptions {
  * loads. Every value is HTML-escaped on the way into the markup.
  */
 export declare function createCard(options: CardOptions): string;
+
+/**
+ * Returns the loading state of a card: the same box and line heights, with grey
+ * bars for the photo and text. Pass the `variant`, `surface` and `seam` the
+ * loaded cards use. It is `aria-hidden`, so set `aria-busy="true"` on the list
+ * that holds it and say that it is loading in text.
+ */
+export declare function createCardSkeleton(options?: Pick<CardPresentationOptions, "variant" | "surface" | "seam">): string;

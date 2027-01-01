@@ -109,6 +109,12 @@ component imports the shared card stylesheet. Set `variant="background"` to plac
 its media behind the content with a fade, rather than above it. Callers still format text
 with `@luxoticars/ui/utils/card` and put it in the slots.
 
+For a car for rent, put `cardBadge(listing)` in the `badge` slot. `cardPrice`
+adds the unit ("MYR 500 per day") and never shows a rental price without one.
+`CardSkeleton` (`@luxoticars/ui/astro/ui/CardSkeleton`) is the loading state. It
+is hidden from screen readers, so set `aria-busy="true"` on the list that holds
+it and say that it is loading in text.
+
 `ScrollingItemCards` (`@luxoticars/ui/astro/ui/ScrollingItemCards`) is a
 horizontal scroller. Its stylesheet is
 `@luxoticars/ui/styles/scrolling-item-cards.css`. The component installs
@@ -151,7 +157,8 @@ tag's `Input`.
 
 `<lx-card>` is the Marko twin of `Card`. It imports the same
 shared stylesheet. Callers still format text with
-`@luxoticars/ui/utils/card` and put it in the slots.
+`@luxoticars/ui/utils/card` and put it in the slots. `@badge` and
+`<lx-card-skeleton>` work as they do for the Astro card.
 
 `<lx-scrolling-item-cards>` is the horizontal scroller. It uses
 `@luxoticars/ui/styles/scrolling-item-cards.css` and installs

@@ -18,6 +18,8 @@ export interface Input extends Omit<Marko.HTML.Article, "content" | "title" | "a
   /** Optional `aria-label` on the stretched link. */
   linkLabel?: string
   media?: Marko.AttrTag<{ content: Marko.Body }>
+  /** A short label on the photo, such as "For rent". Get the text from `cardBadge`. */
+  badge?: Marko.AttrTag<{ content: Marko.Body }>
   kicker?: Marko.AttrTag<{ content: Marko.Body }>
   /** Required. Phrasing/text only — not a nested link. */
   title: Marko.AttrTag<{ content: Marko.Body }>
@@ -42,6 +44,7 @@ const/{
   linkLabel,
   class: className,
   media,
+  badge,
   kicker,
   title,
   price,
@@ -75,6 +78,9 @@ article ...attrs class=cn(presentation.className, className) aria-labelledby=hea
       for|d| of=motif.fill
         path d=d fill="currentColor" stroke="none"
   div.lx-card__body
+    if=badge
+      p.lx-card__badge
+        ${badge.content}
     if=kicker
       p.lx-card__kicker
         ${kicker.content}

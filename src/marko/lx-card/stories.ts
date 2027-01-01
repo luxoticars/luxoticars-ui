@@ -60,6 +60,7 @@ function toArgs(name: keyof typeof cases): StoryInput {
     linkLabel: c.linkLabel,
     class: c.class,
     mediaHtml: c.slots.media,
+    badgeHtml: c.slots.badge,
     kickerHtml: c.slots.kicker,
     titleHtml: c.slots.title,
     priceHtml: c.slots.price,
@@ -87,3 +88,7 @@ export const CompactGlass: Story = { args: toArgs("CompactGlass"), render, play:
 export const CompactPromo: Story = { args: toArgs("CompactPromo"), render, play: play("CompactPromo") };
 export const DefaultGlass: Story = { args: toArgs("DefaultGlass"), render, play: play("DefaultGlass") };
 export const BackgroundSeasonal: Story = { args: toArgs("BackgroundSeasonal"), render, play: play("BackgroundSeasonal") };
+export const Rental: Story = { args: toArgs("Rental"), render, play: play("Rental") };
+export const RentalNoPhoto: Story = { args: toArgs("RentalNoPhoto"), render, play: play("RentalNoPhoto") };
+export const RentalBackground: Story = { args: toArgs("RentalBackground"), render, play: play("RentalBackground") };
+export const RentalCompact: Story = { args: toArgs("RentalCompact"), render, play: play("RentalCompact") };

@@ -14,6 +14,7 @@ export interface Input extends CardPresentationOptions {
   linkLabel?: string
   class?: string
   mediaHtml?: string
+  badgeHtml?: string
   kickerHtml?: string
   titleHtml: string
   priceHtml: string
@@ -30,6 +31,9 @@ Card href=input.href variant=input.variant surface=input.surface seam=input.seam
   if=input.mediaHtml
     @media
       -- $!{input.mediaHtml}
+  if=input.badgeHtml
+    @badge
+      -- $!{input.badgeHtml}
   if=input.kickerHtml
     @kicker
       -- $!{input.kickerHtml}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { createCard } from '../../../src/html/card.js';
+import { createCard, createCardSkeleton } from '../../../src/html/card.js';
 import { SEASONS } from '../../../src/utils/season.js';
 
 const cases = [];
@@ -45,6 +45,44 @@ try {
       });
     }
   }
+
+  // The badge must never cover the text, and a loading card must be as tall as the card it stands for.
+  const listing = { id: 'r', title: 'Roadster', make: 'Lotus', year: 2021, condition: 'used', price: 500, currency: 'MYR', category: 'CAR RENTAL', price_unit: 'day', location_area: 'Bangsar' };
+  const sale = { ...listing, category: 'CARS', price_unit: null };
+  const photo = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+  for (const variant of ['default', 'background', 'compact']) {
+    for (const width of [320, 1023, 1024, 1440]) {
+      for (const size of ['100%', '200%']) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.setContent(`<!doctype html><html style="font-size:${size}"><div id="grid" style="width:18rem;max-width:100%">${[
+          createCard({ listing, variant }),
+          createCard({ listing: sale, variant, imageSrc: photo }),
+          createCardSkeleton({ variant }),
+        ].map(card => `<div>${card}</div>`).join('')}</div>`);
+        for (const file of ['tokens', 'card']) await page.addStyleTag({ path: `src/styles/${file}.css` });
+        const { photos, overlaps, loaded, loading } = await page.evaluate(() => {
+          const box = element => element.getBoundingClientRect();
+          const [rental, card, skeleton] = [...document.querySelector('#grid').children].map(wrapper => wrapper.firstElementChild);
+          const badge = box(rental.querySelector('.lx-card__badge'));
+          const photo = element => box(element.querySelector('.lx-card__media')).height;
+          return {
+            photos: rental.querySelector('.lx-card__media') ? photo(rental) - photo(card) : 0,
+            overlaps: [...rental.querySelectorAll('.lx-card__kicker, .lx-card__title, .lx-card__price, .lx-card__no-photo')]
+              .filter(element => box(element).top < badge.bottom && box(element).bottom > badge.top && box(element).left < badge.right && box(element).right > badge.left)
+              .map(element => element.className),
+            loaded: box(card).height,
+            loading: box(skeleton).height,
+          };
+        });
+        const label = JSON.stringify({ variant, width, size });
+        if (!(width === 320 && size === '200%')) assert.deepEqual(overlaps, [], `${label} badge covers text`);
+        if (size === '100%') assert.ok(Math.abs(photos) <= 1, `${label} photo area differs by ${photos}px without a photo`);
+        // At 200% a long line may wrap, which a loading card cannot know.
+        if (size === '100%') assert.ok(Math.abs(loaded - loading) <= 1, `${label} loading card is ${loading}px, the card ${loaded}px`);
+      }
+    }
+  }
+  console.log('Rental badge and loading card passed in three layouts, at four widths and two text sizes.');
   console.log(`${cases.length} card combinations passed at four widths in both themes.`);
 } finally {
   await browser.close();

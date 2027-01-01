@@ -3,6 +3,7 @@
   "script-lang": "ts",
   "<lx-button>": { "template": "./src/marko/lx-button/index.marko" },
   "<lx-card>": { "template": "./src/marko/lx-card/index.marko" },
+  "<lx-card-skeleton>": { "template": "./src/marko/lx-card-skeleton/index.marko" },
   "<lx-logo>": { "template": "./src/marko/lx-logo/index.marko" },
   "<lx-menu-button>": { "template": "./src/marko/lx-menu-button/index.marko" },
   "<lx-price-distribution-graph>": { "template": "./src/marko/lx-price-distribution-graph/index.marko" },

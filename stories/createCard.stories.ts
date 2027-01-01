@@ -1,4 +1,4 @@
-import { createCard } from "../src/html/card";
+import { createCard, createCardSkeleton } from "../src/html/card";
 import type { CardOptions } from "../src/html/card";
 /*
   The builder ships markup only, so the story loads the stylesheet the way a
@@ -6,7 +6,7 @@ import type { CardOptions } from "../src/html/card";
 */
 import "../src/styles/card.css";
 
-import { assertCardPresentation, assertCardTree, type CardCase, cases, imageSrc, listing, presentationControls } from "./card-cases";
+import { assertCardPresentation, assertCardSkeleton, assertCardTree, type CardCase, cases, imageSrc, listing, presentationControls, rental } from "./card-cases";
 
 /**
  * One listing as a card, the same on the home page and in the search results.
@@ -47,6 +47,50 @@ export const WithoutPhoto = { args: { listing, idPrefix: "without-photo", href: 
 /** No price, no year or make, no condition: the readable fallbacks. */
 export const SparseListing = {
   args: { listing: { id: "x1", title: "Porsche 911 GT3", price: null }, href: "#card-x1" },
+};
+
+/** A car for rent: "For rent" on the photo and the price with its unit. */
+export const Rental = {
+  args: { listing: rental, imageSrc, href: cases.Rental.href, idPrefix: "rental" },
+  play: ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    if (canvasElement.querySelector(".lx-card__badge")?.textContent !== "For rent") throw new Error("Missing badge");
+    if (canvasElement.querySelector(".lx-card__price")?.textContent !== "MYR 500 per day") throw new Error("Price needs its unit");
+  },
+};
+
+/** A rental whose unit is missing never shows a bare number. */
+export const RentalWithoutUnit = { args: { listing: { ...rental, price_unit: null }, idPrefix: "rental-no-unit", href: "#no-unit" } };
+
+/** The loading state (`createCardSkeleton`). Nothing moves when the real card replaces it. */
+export const Loading = {
+  args: {},
+  argTypes: {
+    listing: { table: { disable: true } },
+    href: { table: { disable: true } },
+    imageSrc: { table: { disable: true } },
+    headingLevel: { table: { disable: true } },
+    idPrefix: { table: { disable: true } },
+    pattern: { table: { disable: true } },
+  },
+  render: (args: CardOptions) => {
+    const host = document.createElement("div");
+    host.style.cssText = "max-width:18rem;padding:2rem";
+    host.innerHTML = createCardSkeleton(args);
+    return host;
+  },
+  play: ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    assertCardSkeleton(canvasElement);
+    // The loading card and the card that replaces it have the same height.
+    const host = canvasElement.querySelector(".lx-card--loading")!.parentElement!;
+    const loading = host.firstElementChild!.getBoundingClientRect().height;
+    const probe = document.createElement("div");
+    probe.style.width = `${host.firstElementChild!.getBoundingClientRect().width}px`;
+    probe.innerHTML = createCard({ listing: { ...listing, mileage_band: null }, imageSrc });
+    host.append(probe);
+    const loaded = probe.firstElementChild!.getBoundingClientRect().height;
+    probe.remove();
+    if (Math.abs(loading - loaded) > 1) throw new Error(`Loading card is ${loading}px tall, the real card ${loaded}px`);
+  },
 };
 
 const cosmeticStory = (name: "CompactGlass" | "DefaultGlass" | "BackgroundSeasonal") => {
