@@ -60,10 +60,25 @@ export function cardMeta(listing) {
 
 const amount = new Intl.NumberFormat("en-MY", { maximumFractionDigits: 2 });
 
-/** "MYR 450,000", or "Price on request" when the dealer gave none (or 0). */
+const PRICE_UNITS = ["hour", "day", "week", "month"];
+const isRental = (listing) => listing.category === "CAR RENTAL";
+
+/** "For rent" on a rental, otherwise `null`. */
+export function cardBadge(listing) {
+  return isRental(listing) ? "For rent" : null;
+}
+
+/**
+ * "MYR 450,000", or "MYR 500 per day" for a rental. "Price on request" when
+ * the dealer gave no price (or 0), and when the price and its unit do not fit:
+ * a rental without a known unit, or a unit on anything else. Either would show
+ * a rate as if it were a sale price.
+ */
 export function cardPrice(listing) {
-  if (!listing.price) return "Price on request";
-  return `${listing.currency?.trim() || "Currency unspecified"} ${amount.format(listing.price)}`;
+  const unit = listing.price_unit || null;
+  const fits = isRental(listing) ? PRICE_UNITS.includes(unit) : !unit;
+  if (!listing.price || !fits) return "Price on request";
+  return `${listing.currency?.trim() || "Currency unspecified"} ${amount.format(listing.price)}${unit ? ` per ${unit}` : ""}`;
 }
 
 /** "Bangsar, W.P. Kuala Lumpur". */

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cardKicker, cardLocation, cardMeta, cardPrice, cardTitle, mileageLabel } from "../src/utils/card.js";
-import { createCard } from "../src/html/card.js";
+import { cardBadge, cardKicker, cardLocation, cardMeta, cardPrice, cardTitle, mileageLabel } from "../src/utils/card.js";
+import { createCard, createCardSkeleton } from "../src/html/card.js";
 
 /* One set of rules for every listing card, so a car reads the same on the
    home page and in the search results. */
@@ -68,6 +68,44 @@ test("price and location have readable fallbacks", () => {
   assert.equal(cardPrice(listing({ currency: "" })), "Currency unspecified 450,000");
   assert.equal(cardLocation(listing()), "Bangsar, W.P. Kuala Lumpur");
   assert.equal(cardLocation(listing({ location_area: null, location_state: null })), "Location not provided");
+});
+
+const rental = (over = {}) => listing({ category: "CAR RENTAL", price: 500, price_unit: "day", ...over });
+
+test("a rental's price always says what it is per", () => {
+  for (const unit of ["hour", "day", "week", "month"]) {
+    assert.equal(cardPrice(rental({ price_unit: unit })), `MYR 500 per ${unit}`);
+  }
+});
+
+test("a rental without a known unit, or a unit on a car for sale, never shows a number", () => {
+  for (const unit of [null, undefined, "", "year", "Day", "constructor"]) {
+    assert.equal(cardPrice(rental({ price_unit: unit })), "Price on request", String(unit));
+  }
+  assert.equal(cardPrice(rental({ price: null })), "Price on request");
+  assert.equal(cardPrice(listing({ price_unit: "day" })), "Price on request");
+});
+
+test("only a rental has the For rent badge, outside the hidden photo and before the price", () => {
+  assert.equal(cardBadge(listing()), null);
+  assert.equal(cardBadge(listing({ category: "CARS" })), null);
+  assert.doesNotMatch(createCard({ listing: listing({ category: "CARS" }) }), /lx-card__badge/);
+  const html = createCard({ listing: rental(), imageSrc: "/c" });
+  assert.match(html, /<div class="lx-card__media" aria-hidden="true"><img [^>]+><\/div>\s*<div class="lx-card__body">\s*<p class="lx-card__badge">For rent<\/p>/);
+  assert.match(html, /<p class="lx-card__price">MYR 500 per day<\/p>/);
+});
+
+test("a card for sale is the same whether or not the feed sends the new fields", () => {
+  const before = createCard({ listing: listing(), href: "/m/abc123/" });
+  assert.equal(createCard({ listing: listing({ category: "CARS", price_unit: null }), href: "/m/abc123/" }), before);
+});
+
+test("the loading card is hidden, holds no text or links, and keeps the layout asked for", () => {
+  const html = createCardSkeleton();
+  assert.match(html, /^<div class="lx-card lx-card--loading" aria-hidden="true">/);
+  assert.equal(html.replace(/<[^>]+>|&nbsp;|\s/g, ""), "");
+  assert.doesNotMatch(html, /<a |<button| id=/);
+  assert.match(createCardSkeleton({ variant: "compact", surface: "glass", seam: true }), /class="lx-card lx-card--compact lx-card--glass lx-card--seam lx-card--loading"/);
 });
 
 test("the card is one link named by the full title, under the heading level asked for", () => {

@@ -150,6 +150,98 @@
   height: 1em;
 }
 
+/* First in the body for a screen reader, but drawn on the photo. */
+.lx-card__badge {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
+  margin: 0;
+  padding: 0.125rem 0.625rem;
+  border-radius: 1rem;
+  background: color-mix(in oklab, var(--_base) 92%, transparent);
+  box-shadow: var(--_ring);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: calc(1 / 0.75);
+}
+
+/* The badge and "Photo unavailable" share the photo's space. Keep a row for
+   the badge and grow with the text, so they stay apart at 200% text size. */
+.lx-card:has(.lx-card__badge) .lx-card__media:has(.lx-card__no-photo) {
+  box-sizing: border-box;
+  overflow: visible;
+  padding-block: 2rem 0.5rem;
+}
+
+/* No photo above the text here: the badge is the first line instead. */
+:is(.lx-card--background, .lx-card--compact) .lx-card__badge {
+  position: static;
+  align-self: start;
+}
+
+/* Nothing to float over without a photo, so the badge becomes a tab joined to
+   the card's corner. The card's own rounding clips its outer corner. */
+:is(.lx-card:has(.lx-card__no-photo), .lx-card:not(:has(> .lx-card__media))) .lx-card__badge {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  padding: 0.25rem 0.875rem 0.25rem 0.75rem;
+  border-radius: 0;
+  border-end-end-radius: 0.75rem;
+  background: color-mix(in oklab, var(--_accent) 16%, var(--_base));
+  box-shadow: none;
+  white-space: nowrap;
+}
+
+/* Where the text starts at the same corner, keep a row for the tab. */
+.lx-card:not(.lx-card--compact):has(.lx-card__badge):is(:not(:has(> .lx-card__media)), .lx-card--background:has(.lx-card__no-photo)) .lx-card__body {
+  padding-block-start: 2.25rem;
+}
+
+.lx-card--compact:has(.lx-card__badge):is(:not(:has(> .lx-card__media)), :has(.lx-card__no-photo)) {
+  padding-block-start: 2.25rem;
+}
+
+/* Grey, not the compact tile's own accent: a loading card has no state yet. */
+.lx-card--loading.lx-card--compact .lx-card__media {
+  --_media: var(--_text);
+}
+
+.lx-card--loading:hover {
+  box-shadow: var(--_ring);
+}
+
+/* The bone keeps the line's own height; the bar is drawn inside it. */
+.lx-card__bone {
+  position: relative;
+  display: inline-block;
+  width: var(--_bone, 60%);
+}
+
+.lx-card__bone::before {
+  content: "";
+  position: absolute;
+  inset: 0.125em 0;
+  border-radius: var(--radius-field, 0.25rem);
+  background: color-mix(in oklab, var(--_text) 10%, transparent);
+}
+
+.lx-card--loading .lx-card__title { --_bone: 85%; }
+.lx-card--loading .lx-card__price { --_bone: 45%; }
+.lx-card--loading .lx-card__meta { --_bone: 70%; }
+.lx-card--loading .lx-card__kicker { --_bone: 40%; letter-spacing: 0; }
+
+.lx-card--loading :is(.lx-card__media, .lx-card__bone) {
+  /* Stops after 4.8s: WCAG 2.2.2 wants a way to pause anything longer than 5s. */
+  animation: lx-card-loading 1.2s ease-in-out 4 alternate;
+}
+
+@keyframes lx-card-loading {
+  to {
+    opacity: 0.5;
+  }
+}
+
 @media (min-width: 64rem) {
   .lx-card__media {
     aspect-ratio: 16 / 10;
@@ -178,6 +270,10 @@
 @media (prefers-reduced-motion: reduce) {
   .lx-card {
     transition: none;
+  }
+
+  .lx-card--loading :is(.lx-card__media, .lx-card__bone) {
+    animation: none;
   }
 }
 
@@ -216,8 +312,21 @@
   border: 0;
 }
 
+/* Above the fade, which would wash its text out, and clear of the card's text. */
 .lx-card--background .lx-card__no-photo {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
   justify-self: end;
+  max-width: calc(40% - 0.5rem);
+  margin-inline-end: 0.5rem;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+/* The fade lets a little of a dark photo through: 4.5:1 needs a darker grey here. */
+.lx-card--background .lx-card__kicker {
+  color: color-mix(in oklab, var(--_text) 72%, transparent);
 }
 
 /* Keep controls and extra content usable over the stretched title link. */
