@@ -174,7 +174,7 @@
 }
 
 /* No photo above the text here: the badge is the first line instead. */
-:is(.lx-card--background, .lx-card--compact) .lx-card__badge {
+:is(.lx-card--background, .lx-card--compact, .lx-card:not(:has(> .lx-card__media))) .lx-card__badge {
   position: static;
   align-self: start;
 }

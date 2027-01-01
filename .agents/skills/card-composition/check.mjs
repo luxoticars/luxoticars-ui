@@ -58,23 +58,30 @@ try {
           createCard({ listing, variant }),
           createCard({ listing: sale, variant, imageSrc: photo }),
           createCardSkeleton({ variant }),
+          // The slotted cards leave the photo area out when nothing is put in it.
+          createCard({ listing, variant }).replace(/<div class="lx-card__media".*?<\/div>/s, ''),
         ].map(card => `<div>${card}</div>`).join('')}</div>`);
         for (const file of ['tokens', 'card']) await page.addStyleTag({ path: `src/styles/${file}.css` });
-        const { photos, overlaps, loaded, loading } = await page.evaluate(() => {
+        const { photos, overlaps, coveredWithoutMedia, loaded, loading } = await page.evaluate(() => {
           const box = element => element.getBoundingClientRect();
-          const [rental, card, skeleton] = [...document.querySelector('#grid').children].map(wrapper => wrapper.firstElementChild);
-          const badge = box(rental.querySelector('.lx-card__badge'));
+          const [rental, card, skeleton, noMedia] = [...document.querySelector('#grid').children].map(wrapper => wrapper.firstElementChild);
+          const covered = element => {
+            const badge = box(element.querySelector('.lx-card__badge'));
+            return [...element.querySelectorAll('.lx-card__kicker, .lx-card__title, .lx-card__price, .lx-card__no-photo')]
+              .filter(text => box(text).top < badge.bottom && box(text).bottom > badge.top && box(text).left < badge.right && box(text).right > badge.left)
+              .map(text => text.className);
+          };
           const photo = element => box(element.querySelector('.lx-card__media')).height;
           return {
             photos: rental.querySelector('.lx-card__media') ? photo(rental) - photo(card) : 0,
-            overlaps: [...rental.querySelectorAll('.lx-card__kicker, .lx-card__title, .lx-card__price, .lx-card__no-photo')]
-              .filter(element => box(element).top < badge.bottom && box(element).bottom > badge.top && box(element).left < badge.right && box(element).right > badge.left)
-              .map(element => element.className),
+            overlaps: covered(rental),
+            coveredWithoutMedia: covered(noMedia),
             loaded: box(card).height,
             loading: box(skeleton).height,
           };
         });
         const label = JSON.stringify({ variant, width, size });
+        assert.deepEqual(coveredWithoutMedia, [], `${label} badge covers text on a card without a photo area`);
         if (!(width === 320 && size === '200%')) assert.deepEqual(overlaps, [], `${label} badge covers text`);
         if (size === '100%') assert.ok(Math.abs(photos) <= 1, `${label} photo area differs by ${photos}px without a photo`);
         // At 200% a long line may wrap, which a loading card cannot know.
